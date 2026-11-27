@@ -17,12 +17,12 @@ function buildProps() {
   };
 }
 
-// モバイル判定（max-width: 767px）へ常にマッチする matchMedia のスタブを生成する。
+// コンパクト幅判定（max-width: 1023px）へ常にマッチする matchMedia のスタブを生成する。
 function stubMobileMatchMedia(): void {
   vi.stubGlobal(
     "matchMedia",
     vi.fn().mockImplementation((query: string) => ({
-      matches: query === "(max-width: 767px)",
+      matches: query === "(max-width: 1023px)",
       media: query,
       onchange: null,
       addEventListener: () => {},

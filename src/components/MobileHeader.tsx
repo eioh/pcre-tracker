@@ -41,7 +41,7 @@ type Props = {
 // メニュー項目として使う大きめボタンの共通クラス（40px 以上のタップターゲットを確保する）。
 const menuItemClass = "w-full justify-start rounded-[10px] px-4 py-3 text-sm";
 
-// スマホ（768px 未満）向けのコンパクトヘッダー。
+// スマホ・タブレット縦（1024px 未満）向けのコンパクトヘッダー。
 // タイトルと同期ステータスのみを1行に収め、エクスポート/インポート/初期化/ログイン導線は
 // 「⋯」ボタンから開くボトムシートのメニューへ集約する。
 export function MobileHeader({

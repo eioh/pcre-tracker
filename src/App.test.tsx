@@ -91,13 +91,13 @@ function setPathname(pathname: string) {
   window.history.pushState(null, "", pathname);
 }
 
-// モバイル幅（768px 未満）でマッチする matchMedia スタブへ差し替える。
+// コンパクト幅（1024px 未満）でマッチする matchMedia スタブへ差し替える。
 function stubMobileMatchMedia() {
   vi.stubGlobal(
     "matchMedia",
     (query: string): MediaQueryList =>
       ({
-        matches: query === "(max-width: 767px)",
+        matches: query === "(max-width: 1023px)",
         media: query,
         onchange: null,
         addEventListener: () => {},

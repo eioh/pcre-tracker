@@ -122,7 +122,7 @@ export default function App() {
   const [hasOpenedInput, setHasOpenedInput] = useState(() => uiState.activeTab === "input");
   // 現在のパス名（SPA フォールバックでの簡易ルーティング用。設計判断 1）。
   const [pathname, setPathname] = useState(() => window.location.pathname);
-  // 768px 未満ではコンパクトヘッダー（MobileHeader）へ切り替える。
+  // 1024px 未満ではコンパクトヘッダー（MobileHeader）へ切り替える。
   const isMobile = useIsMobile();
 
   // ブラウザの戻る/進む操作でパス名の state を追随させる。
@@ -530,7 +530,7 @@ export default function App() {
         isMobile ? "pb-[calc(3.5rem+env(safe-area-inset-bottom)+1rem)]" : "pb-9",
       )}
     >
-      {/* 768px 未満はコンパクトヘッダー+メニューシート、それ以上はドロップダウン集約ヘッダーを描画する。 */}
+      {/* 1024px 未満はコンパクトヘッダー+メニューシート、それ以上はドロップダウン集約ヘッダーを描画する。 */}
       {isMobile ? (
         <MobileHeader
           isLoggedIn={sync.isLoggedIn}
