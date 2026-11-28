@@ -7,9 +7,9 @@ describe("CoinShopTab", () => {
   it("初期表示でダンジョンコインのキャラ一覧を表示する", () => {
     render(<CoinShopTab />);
 
-    for (const name of coinShopData.dungeon_coin) {
-      expect(screen.getByText(name)).toBeInTheDocument();
-    }
+    const activePanel = screen.getByRole("tabpanel");
+    const items = within(activePanel).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(coinShopData.dungeon_coin);
   });
 
   it("全コインタブのトリガーを表示する", () => {
@@ -29,21 +29,19 @@ describe("CoinShopTab", () => {
     expect(dungeonTab).toHaveAttribute("data-state", "active");
   });
 
-  it("キャラ名がモバイル2列・デスクトップ4列のグリッドで配置される", () => {
+  it("キャラ一覧がモバイル2列・タブレット/デスクトップ4列のグリッドで配置される", () => {
     render(<CoinShopTab />);
 
-    const firstCharCell = screen.getByText(coinShopData.dungeon_coin[0]!);
-    const grid = firstCharCell.parentElement;
-    expect(grid).not.toBeNull();
-    expect((grid as HTMLElement).className).toContain("grid-cols-2");
-    expect((grid as HTMLElement).className).toContain("md:grid-cols-4");
+    const list = screen.getByRole("list");
+    expect(list.className).toContain("grid-cols-2");
+    expect(list.className).toContain("md:grid-cols-4");
   });
 
-  it("表示中のタブパネル内にキャラ名セルが正しい数だけ存在する", () => {
+  it("表示中のタブパネル内にキャラ名カードが正しい数だけ存在する", () => {
     render(<CoinShopTab />);
 
     const activePanel = screen.getByRole("tabpanel");
-    const cells = within(activePanel).getAllByText(/.+/);
-    expect(cells).toHaveLength(coinShopData.dungeon_coin.length);
+    const items = within(activePanel).getAllByRole("listitem");
+    expect(items).toHaveLength(coinShopData.dungeon_coin.length);
   });
 });
