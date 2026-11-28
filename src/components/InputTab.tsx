@@ -1,4 +1,4 @@
-import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { CharacterProgress, MasterCharacter, StoredStateV1 } from "../domain/types";
 import type { MultiSelection } from "../domain/multiSelection";
@@ -33,11 +33,9 @@ import { useVisibleRows } from "./input/useVisibleRows";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Label } from "./ui/label";
 import { Separator } from "./ui/separator";
 
 const SEARCH_FILTER_DEBOUNCE_MS = 300;
-const DETAIL_SETTINGS_ANIMATION_MS = 300;
 
 type InputTabProps = {
   masterCharacters: MasterCharacter[];
@@ -135,8 +133,6 @@ export function InputTab({
   const [searchText, setSearchText] = useState(initialSettings.searchText);
   const [debouncedSearchText, setDebouncedSearchText] = useState(initialSettings.searchText);
   const [isDetailSettingsOpen, setIsDetailSettingsOpen] = useState(initialSettings.isDetailSettingsOpen);
-  const [shouldRenderDetailSettings, setShouldRenderDetailSettings] = useState(initialSettings.isDetailSettingsOpen);
-  const [isDetailSettingsVisible, setIsDetailSettingsVisible] = useState(initialSettings.isDetailSettingsOpen);
   const [ownedFilter, setOwnedFilter] = useState<OwnedFilter>(initialSettings.ownedFilter);
   const [limitedFilter, setLimitedFilter] = useState<LimitedFilter>(initialSettings.limitedFilter);
   const [ue1SpImplementedFilter, setUe1SpImplementedFilter] = useState<Ue1SpImplementedFilter>(
@@ -179,37 +175,15 @@ export function InputTab({
     };
   }, [searchText]);
 
-  useEffect(() => {
-    // 詳細設定の開閉時にフェード+高さトランジションを適用する。
-    if (isDetailSettingsOpen) {
-      setIsDetailSettingsVisible(false);
-      setShouldRenderDetailSettings(true);
-      const timerId = window.setTimeout(() => {
-        setIsDetailSettingsVisible(true);
-      }, 16);
-      return () => {
-        window.clearTimeout(timerId);
-      };
-    }
-
-    setIsDetailSettingsVisible(false);
-    const timerId = window.setTimeout(() => {
-      setShouldRenderDetailSettings(false);
-    }, DETAIL_SETTINGS_ANIMATION_MS);
-    return () => {
-      window.clearTimeout(timerId);
-    };
-  }, [isDetailSettingsOpen]);
-
   // ソート列の変更時に列キーを保存し、未ソート状態ならすぐ並び替えが効くよう昇順へ切り替える。
   const handleSortKeyChange = useCallback((nextSortKey: SortKey): void => {
     setSortKey(nextSortKey);
     setSortDirection((previousDirection) => previousDirection ?? "asc");
   }, []);
 
-  // 詳細設定セクションの開閉状態を切り替える。
-  const handleDetailSettingsToggle = useCallback((): void => {
-    setIsDetailSettingsOpen((previous) => !previous);
+  // PC の詳細設定ドロワーを開く。
+  const handleDetailSettingsOpen = useCallback((): void => {
+    setIsDetailSettingsOpen(true);
   }, []);
 
   // キャラ検索文字列を初期化する。
@@ -344,8 +318,6 @@ export function InputTab({
     setSearchText(initialSettings.searchText);
     setDebouncedSearchText(initialSettings.searchText);
     setIsDetailSettingsOpen(initialSettings.isDetailSettingsOpen);
-    setShouldRenderDetailSettings(initialSettings.isDetailSettingsOpen);
-    setIsDetailSettingsVisible(initialSettings.isDetailSettingsOpen);
     setOwnedFilter(initialSettings.ownedFilter);
     setLimitedFilter(initialSettings.limitedFilter);
     setUe1SpImplementedFilter(initialSettings.ue1SpImplementedFilter);
@@ -428,39 +400,6 @@ export function InputTab({
         onIncludeSameBasePurePieceForUe2Change={setIncludeSameBasePurePieceForUe2}
       />
     </>
-  );
-
-  // 詳細設定セクション（デスクトップ専用。モバイルではフィルタシートに置き換えるためレンダリングしない）。
-  const detailSettingsSection = (
-    <section className={`${panelClass} mb-4`}>
-        <div className={`flex flex-wrap items-center gap-2 ${isDetailSettingsOpen ? "mb-3" : ""}`}>
-          <button
-            type="button"
-            aria-expanded={isDetailSettingsOpen}
-            aria-controls="input-detail-settings"
-            className="inline-flex h-8 items-center gap-1.5 text-left text-sm leading-none font-semibold text-main transition hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-            onClick={handleDetailSettingsToggle}
-          >
-            <span>詳細設定</span>
-            <ChevronDown className={`size-4 shrink-0 transition-transform ${isDetailSettingsOpen ? "rotate-180" : ""}`} />
-          </button>
-          {!isDetailSettingsOpen && activeDetailFilterCount > 0 ? (
-            <Badge className="border-accent/40 bg-accent/10 text-accent">フィルタ適用中</Badge>
-          ) : null}
-        </div>
-
-        {shouldRenderDetailSettings ? (
-          <div
-            id="input-detail-settings"
-            aria-hidden={!isDetailSettingsOpen}
-            className={`overflow-hidden transition-[max-height,opacity] duration-300 ease-out ${
-              isDetailSettingsVisible ? "max-h-[1200px] opacity-100" : "max-h-0 opacity-0"
-            }`}
-          >
-            <div className="pt-1">{filterSettingsContent}</div>
-          </div>
-        ) : null}
-      </section>
   );
 
   // 一覧更新はフィルタ設定と分離する。モバイルではsticky領域、PCではテーブル直前に表示する。
@@ -560,20 +499,19 @@ export function InputTab({
     );
   }
 
-  // デスクトップ（1024px 以上）: 従来のパネル+内部スクロールテーブル構成（見た目・挙動とも不変）。
+  // デスクトップ（1024px 以上）: 検索欄・詳細設定ボタン・表示件数を1行ツールバーに集約し、
+  // 詳細設定は右側ドロワー（InputFilterSheet side="right"）で開いてテーブルの視界を保ちながら絞り込めるようにする。
   return (
     <>
-      {detailSettingsSection}
-
       <section className={panelClass}>
-        <div className="mb-3 grid gap-1.5 text-sm text-muted">
-          <Label>キャラ検索</Label>
-          <div className="relative w-full">
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <div className="relative min-w-0 flex-1 max-w-md">
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
             />
             <Input
+              aria-label="キャラ検索"
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
               className="pl-9 pr-10"
@@ -590,11 +528,30 @@ export function InputTab({
               </button>
             ) : null}
           </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-10 shrink-0"
+            onClick={handleDetailSettingsOpen}
+          >
+            <SlidersHorizontal className="size-4" aria-hidden="true" />
+            詳細設定
+          </Button>
+
+          {!isDetailSettingsOpen && activeDetailFilterCount > 0 ? (
+            <Badge className="shrink-0 border-accent/40 bg-accent/10 text-accent">
+              <span>フィルタ適用中</span>
+              <span className="ml-1 tabular-nums">({activeDetailFilterCount})</span>
+            </Badge>
+          ) : null}
+
+          <p className="m-0 ml-auto shrink-0 text-sm whitespace-nowrap text-muted tabular-nums">
+            表示件数: {visibleRowsWithCurrentProgress.length}
+          </p>
         </div>
 
-        <Separator className="mt-4 mb-1" label="検索エリアとテーブルの区切り" />
-
-        <p className="my-3.5 text-sm text-muted">表示件数: {visibleRowsWithCurrentProgress.length}</p>
         {listRefreshNotice ? <div className="mb-3">{listRefreshNotice}</div> : null}
 
         <InputProgressTable
@@ -608,6 +565,10 @@ export function InputTab({
           ue1MemoryCalcMode={ue1MemoryCalcMode}
         />
       </section>
+
+      <InputFilterSheet open={isDetailSettingsOpen} onOpenChange={setIsDetailSettingsOpen} side="right">
+        {filterSettingsContent}
+      </InputFilterSheet>
     </>
   );
 }

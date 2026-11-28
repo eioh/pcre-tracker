@@ -329,7 +329,6 @@ describe("InputTab", () => {
     });
     const initialSettings = {
       ...props.initialSettings,
-      isDetailSettingsOpen: true,
       sortKey: "ownedMemoryPiece" as const,
       sortDirection: "desc" as const,
     };
