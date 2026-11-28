@@ -111,8 +111,8 @@ const TableRow = memo(function TableRow({
           <TableCheckbox checked={progress.owned} aria-label={`${character.name}の所持状態`} onCheckedChange={handleOwnedChange} />
         </label>
       </TableCell>
-      <TableCell className="sticky left-14 z-[4] border-r border-table-border whitespace-nowrap font-bold">
-        <div className={characterNameCellLayoutClass}>
+      <TableCell className="sticky left-14 z-[4] border-r border-table-border px-2.5 whitespace-nowrap font-bold">
+        <div className={`${characterNameCellLayoutClass} min-w-0`}>
           <div className={characterTagLineClass}>
             <span className={character.limited ? "text-limited-text" : "text-normal-text"}>{character.limited ? "限定" : "恒常"}</span>
             <span className="text-tag-separator">/</span>
@@ -172,7 +172,7 @@ const TableRow = memo(function TableRow({
       <TableCell className="relative border-r border-table-border p-0">
         <GachaPullCountInput character={character} gachaPullCount={progress.gachaPullCount} onUpdateProgress={onUpdateProgress} />
       </TableCell>
-      <TableCell>
+      <TableCell className="px-1.5">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -210,7 +210,7 @@ const TableRow = memo(function TableRow({
           </Tooltip>
         </TooltipProvider>
       </TableCell>
-      <TableCell className="text-center">
+      <TableCell className="px-1.5 text-center">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -265,8 +265,8 @@ const TableRow = memo(function TableRow({
           </Tooltip>
         </TooltipProvider>
       </TableCell>
-      <TableCell>
-        <div className="flex flex-wrap gap-1.5">
+      <TableCell className="px-2">
+        <div className="flex flex-wrap gap-1">
           {character.memoryPieceSources.length === 0 ? (
             <Badge variant="muted">情報なし</Badge>
           ) : (
@@ -298,7 +298,7 @@ export const InputProgressTable = memo(function InputProgressTable({
   const stickyNameHeadRef = useRef<HTMLTableCellElement | null>(null);
   const initialScrollLeftRef = useRef<number | null>(null);
   const [hasStickyShadow, setHasStickyShadow] = useState(false);
-  const [stickyShadowLeft, setStickyShadowLeft] = useState(256);
+  const [stickyShadowLeft, setStickyShadowLeft] = useState(240);
   const rowVirtualizer = useVirtualizer({
     count: visibleRows.length,
     getScrollElement: () => scrollParentRef.current,
@@ -393,24 +393,24 @@ export const InputProgressTable = memo(function InputProgressTable({
         style={{ left: stickyShadowLeft }}
       />
       <div ref={scrollParentRef} className={tableWrapClass}>
-        {/* 見出し・選択値が収まる列幅に絞り、固定列の位置も所持列の56pxに揃える。 */}
-        <Table className="min-w-[1700px] table-fixed [&_th]:px-2">
+        {/* 2行ヘッダーと実値に合わせた列幅で計1300pxへ圧縮し、1440px幅で全15列を一望できるようにする。 */}
+        <Table className="min-w-[1300px] table-fixed [&_th]:px-1.5 [&_th]:py-2">
         <colgroup>
           <col className="w-14" />
-          <col className="w-[200px]" />
-          <col className="w-[76px]" />
-          <col className="w-16" />
-          <col className="w-[112px]" />
-          <col className="w-[104px]" />
-          <col className="w-[104px]" />
-          <col className="w-[112px]" />
-          <col className="w-[104px]" />
-          <col className="w-[112px]" />
-          <col className="w-[132px]" />
-          <col className="w-[100px]" />
+          <col className="w-[184px]" />
+          <col className="w-[56px]" />
+          <col className="w-[52px]" />
+          <col className="w-[78px]" />
+          <col className="w-[84px]" />
+          <col className="w-[80px]" />
+          <col className="w-[70px]" />
+          <col className="w-[74px]" />
+          <col className="w-[78px]" />
+          <col className="w-[120px]" />
+          <col className="w-[66px]" />
+          <col className="w-[82px]" />
+          <col className="w-[92px]" />
           <col className="w-[128px]" />
-          <col className="w-[140px]" />
-          <col className="w-[156px]" />
         </colgroup>
         <TableHeader>
           <UiTableRow>
@@ -423,18 +423,42 @@ export const InputProgressTable = memo(function InputProgressTable({
             >
               キャラ
             </TableHead>
-            <TableHead className="text-center">限界突破</TableHead>
+            <TableHead className="text-center">
+              <span className="block leading-tight">限界</span>
+              <span className="block leading-tight">突破</span>
+            </TableHead>
             <TableHead className="text-center">☆</TableHead>
-            <TableHead className="text-center">コネクトRANK</TableHead>
+            <TableHead className="text-center">
+              <span className="block leading-tight">コネクト</span>
+              <span className="block leading-tight">RANK</span>
+            </TableHead>
             <TableHead className="text-center">専用1</TableHead>
             <TableHead className="text-center">専用2</TableHead>
-            <TableHead className="text-center">アドベンチャー</TableHead>
-            <TableHead className="text-center">所持メモピ</TableHead>
-            <TableHead className="text-center">所持ピュアピ</TableHead>
+            <TableHead className="text-center">
+              <span className="block leading-tight">アドベン</span>
+              <span className="block leading-tight">チャー</span>
+            </TableHead>
+            <TableHead className="text-center">
+              <span className="block leading-tight">所持</span>
+              <span className="block leading-tight">メモピ</span>
+            </TableHead>
+            <TableHead className="text-center">
+              <span className="block leading-tight">所持</span>
+              <span className="block leading-tight">ピュアピ</span>
+            </TableHead>
             <TableHead className="text-center">入手日</TableHead>
-            <TableHead className="border-r border-table-border text-center">ガチャ回数</TableHead>
-            <TableHead className="text-center">必要メモピ合計</TableHead>
-            <TableHead className="text-center">必要ピュアピ合計</TableHead>
+            <TableHead className="border-r border-table-border text-center">
+              <span className="block leading-tight">ガチャ</span>
+              <span className="block leading-tight">回数</span>
+            </TableHead>
+            <TableHead className="text-center">
+              <span className="block leading-tight">必要メモピ</span>
+              <span className="block leading-tight">合計</span>
+            </TableHead>
+            <TableHead className="text-center">
+              <span className="block leading-tight">必要ピュアピ</span>
+              <span className="block leading-tight">合計</span>
+            </TableHead>
             <TableHead className="text-center">メモピ入手</TableHead>
           </UiTableRow>
         </TableHeader>
