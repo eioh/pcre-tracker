@@ -130,7 +130,7 @@ export function InputTab({
 }: InputTabProps) {
   const mountedRef = useRef(false);
   const isSyncingFromParentRef = useRef(false);
-  // 768px 未満ではモバイル向け一覧、それ以外はテーブルを表示する（両方の同時マウントは仮想化計測と aria の二重化を招くため禁止）。
+  // 1024px 未満ではカード一覧、それ以外はテーブルを表示する（両方の同時マウントは仮想化計測と aria の二重化を招くため禁止）。
   const isMobile = useIsMobile();
   const [searchText, setSearchText] = useState(initialSettings.searchText);
   const [debouncedSearchText, setDebouncedSearchText] = useState(initialSettings.searchText);
@@ -474,7 +474,7 @@ export function InputTab({
   ) : null;
 
   if (isMobile) {
-    // モバイル（768px 未満）: 検索バー+クイックフィルタチップを画面上部へ固定し、一覧は window スクロールに一本化する。
+    // コンパクト表示（1024px 未満）: 検索バー+クイックフィルタチップを画面上部へ固定し、一覧は window スクロールに一本化する。
     // 詳細なフィルタ・表示設定は詳細設定パネルの代わりにボトムシート（InputFilterSheet）へ集約する。
     // パネル枠を使わないのは、sticky バーの上に padding の隙間から行が透けるのを防ぐため。
     return (
@@ -558,7 +558,7 @@ export function InputTab({
     );
   }
 
-  // デスクトップ（768px 以上）: 従来のパネル+内部スクロールテーブル構成（見た目・挙動とも不変）。
+  // デスクトップ（1024px 以上）: 従来のパネル+内部スクロールテーブル構成（見た目・挙動とも不変）。
   return (
     <>
       {detailSettingsSection}

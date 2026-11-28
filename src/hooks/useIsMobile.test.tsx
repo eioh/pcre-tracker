@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useIsMobile } from "./useIsMobile";
+import { MOBILE_MEDIA_QUERY, useIsMobile } from "./useIsMobile";
 
 // マッチ状態を外部から切り替えられる matchMedia のモックを生成する。
 function createMatchMediaMock(initialMatches: boolean) {
@@ -10,7 +10,7 @@ function createMatchMediaMock(initialMatches: boolean) {
     get matches() {
       return matches;
     },
-    media: "(max-width: 767px)",
+    media: MOBILE_MEDIA_QUERY,
     onchange: null,
     addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
       listeners.add(listener);
@@ -28,7 +28,7 @@ function createMatchMediaMock(initialMatches: boolean) {
     setMatches(next: boolean) {
       matches = next;
       for (const listener of listeners) {
-        listener({ matches: next, media: "(max-width: 767px)" } as MediaQueryListEvent);
+        listener({ matches: next, media: MOBILE_MEDIA_QUERY } as MediaQueryListEvent);
       }
     },
     listeners,
@@ -40,17 +40,17 @@ describe("useIsMobile", () => {
     vi.unstubAllGlobals();
   });
 
-  it("768px 未満にマッチしている場合は true を返す", () => {
+  it("1024px 未満にマッチしている場合は true を返す", () => {
     const mock = createMatchMediaMock(true);
     vi.stubGlobal("matchMedia", mock.matchMedia);
 
     const { result } = renderHook(() => useIsMobile());
 
     expect(result.current).toBe(true);
-    expect(mock.matchMedia).toHaveBeenCalledWith("(max-width: 767px)");
+    expect(mock.matchMedia).toHaveBeenCalledWith("(max-width: 1023px)");
   });
 
-  it("768px 以上の場合は false を返す", () => {
+  it("1024px 以上の場合は false を返す", () => {
     const mock = createMatchMediaMock(false);
     vi.stubGlobal("matchMedia", mock.matchMedia);
 
