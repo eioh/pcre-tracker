@@ -165,15 +165,16 @@ export function ConnectRankStepper({ character, connectRank, isAtMax, onUpdatePr
       onIncrement={() => handleStep(1)}
     >
       <Select value={String(connectRank)} onValueChange={handleSelect}>
+        {/* 他のステッパー（専用装備・所持ピース）と中央揃えを揃えるため、値は中央配置し矢印のみ右端に固定する。 */}
         <SelectTrigger
           aria-label={`${character.name}のコネクトRANK`}
           className={cn(
-            "h-11 min-h-11 justify-center px-2.5 font-bold tabular-nums",
+            "relative h-11 min-h-11 justify-center px-9 font-bold tabular-nums [&>span]:justify-center [&>svg]:absolute [&>svg]:right-3 [&>svg]:ml-0",
             isAtMax && "border-maxed-border bg-maxed-bg text-maxed-text",
           )}
         >
           <SelectValue />
-          {isAtMax ? <span aria-hidden="true" className="ml-auto size-1.5 shrink-0 rounded-full bg-maxed-dot" /> : null}
+          {isAtMax ? <span aria-hidden="true" className="ml-1.5 size-1.5 shrink-0 rounded-full bg-maxed-dot" /> : null}
         </SelectTrigger>
         <SelectContent>
           {CONNECT_RANK_VALUES.map((rank) => (
