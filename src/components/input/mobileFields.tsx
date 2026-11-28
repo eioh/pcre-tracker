@@ -54,7 +54,7 @@ export function StarSegmentedControl({ character, star, isAtMax, onUpdateProgres
             aria-pressed={isSelected}
             className={cn(
               "min-h-11 rounded-[10px] border border-white/20 bg-input-bg text-sm font-bold text-muted transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
-              isSelected && (isAtMax ? "border-maxed-border bg-maxed-bg text-maxed-text" : "border-accent bg-selected text-main"),
+              isSelected && (isAtMax ? "border-maxed-border bg-maxed-bg text-maxed-value" : "border-accent bg-selected text-main"),
               isDisabled && "border-disabled-border bg-disabled-bg text-disabled-text",
             )}
             onClick={() => handleSelect(starOption)}
@@ -121,7 +121,7 @@ function StepperValue({ value, isAtMax, disabled }: StepperValueProps) {
     <span
       className={cn(
         "inline-flex min-h-11 items-center justify-center rounded-[10px] border border-white/20 bg-input-bg px-2.5 text-sm font-bold tabular-nums text-main",
-        isAtMax && "border-maxed-border bg-maxed-bg text-maxed-text",
+        isAtMax && "border-maxed-border bg-maxed-bg text-maxed-value",
         disabled && "border-disabled-border bg-disabled-bg text-disabled-text",
       )}
     >
@@ -170,11 +170,10 @@ export function ConnectRankStepper({ character, connectRank, isAtMax, onUpdatePr
           aria-label={`${character.name}のコネクトRANK`}
           className={cn(
             "relative h-11 min-h-11 justify-center px-9 font-bold tabular-nums [&>span]:justify-center [&>svg]:absolute [&>svg]:right-3 [&>svg]:ml-0",
-            isAtMax && "border-maxed-border bg-maxed-bg text-maxed-text",
+            isAtMax && "border-maxed-border bg-maxed-bg text-maxed-value",
           )}
         >
           <SelectValue />
-          {isAtMax ? <span aria-hidden="true" className="ml-1.5 size-1.5 shrink-0 rounded-full bg-maxed-dot" /> : null}
         </SelectTrigger>
         <SelectContent>
           {CONNECT_RANK_VALUES.map((rank) => (

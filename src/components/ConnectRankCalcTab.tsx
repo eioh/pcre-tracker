@@ -428,7 +428,7 @@ function CalcRow({
       <TableCell className="text-left">
         <div className="flex items-center gap-1.5">
           {entry.characterName}
-          {isOverTarget && <AlertTriangle className="size-4 text-yellow-400" aria-label="現在ランクが目標以上です" />}
+          {isOverTarget && <AlertTriangle className="size-4 text-chip-master-text" aria-label="現在ランクが目標以上です" />}
         </div>
       </TableCell>
       <TableCell className="text-center">{currentRank}</TableCell>
@@ -576,7 +576,7 @@ function CalcCard({
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <span className="truncate text-sm font-semibold text-main">{entry.characterName}</span>
           {isOverTarget && (
-            <AlertTriangle className="size-4 shrink-0 text-yellow-400" aria-label="現在ランクが目標以上です" />
+            <AlertTriangle className="size-4 shrink-0 text-chip-master-text" aria-label="現在ランクが目標以上です" />
           )}
         </div>
         {/* 並び替えと削除を1段目右端に集約し、3段目の素材チップを全幅表示にする。min-h-10/min-w-10（40px）でタップ領域を確保する。 */}
