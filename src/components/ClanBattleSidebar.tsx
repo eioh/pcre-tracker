@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { ChevronDown, Copy, File, Folder, FolderOpen, Plus, Trash2 } from "lucide-react";
 import {
@@ -41,6 +41,9 @@ type ClanBattleSidebarProps = {
   onAddFormation: (groupId: string, name: string) => void;
   onCopyFormation: (groupId: string, formationId: string) => void;
   onMoveFormation: (formationId: string, toGroupId: string, toIndex: number) => void;
+  /** タブ切替をまたいで保持する月フォルダの折りたたみID集合（null は初回既定値を使用）。未指定時はローカルstateで管理する。 */
+  collapsedGroupIds?: Set<string> | null;
+  onCollapsedGroupIdsChange?: Dispatch<SetStateAction<Set<string> | null>>;
 };
 
 // ドロップ先（挿入先の月グループと、その月の配列における挿入位置）。
@@ -544,13 +547,42 @@ export function ClanBattleSidebar({
   onAddFormation,
   onCopyFormation,
   onMoveFormation,
+  collapsedGroupIds: controlledCollapsedGroupIds,
+  onCollapsedGroupIdsChange,
 }: ClanBattleSidebarProps) {
   const sortedGroups = useMemo(() => sortClanBattleMonthGroups(groups), [groups]);
   const selectedGroupId = useMemo(() => findGroupIdByFormationId(groups, selectedFormationId), [groups, selectedFormationId]);
   // 折りたたみ側を記録する（新規追加した月は自動的に展開状態になる）。初期値は選択中編成を含む月以外すべて折りたたみ。
-  const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(
+  // 親から状態が渡されている場合はタブ切替をまたいで保持し、未指定時はローカルstateへフォールバックする。
+  const [localCollapsedGroupIds, setLocalCollapsedGroupIds] = useState<Set<string>>(
     () => new Set(groups.filter((group) => group.id !== selectedGroupId).map((group) => group.id)),
   );
+  const isControlledCollapse = controlledCollapsedGroupIds !== undefined && onCollapsedGroupIdsChange !== undefined;
+  const collapsedGroupIds = useMemo(() => {
+    if (!isControlledCollapse) {
+      return localCollapsedGroupIds;
+    }
+    return (
+      controlledCollapsedGroupIds ??
+      new Set(groups.filter((group) => group.id !== selectedGroupId).map((group) => group.id))
+    );
+  }, [isControlledCollapse, controlledCollapsedGroupIds, localCollapsedGroupIds, groups, selectedGroupId]);
+  // 外部保持またはローカルstateへ月フォルダの折りたたみ更新を適用する。
+  const updateCollapsedGroupIds = useCallback(
+    (updater: (previous: Set<string>) => Set<string>): void => {
+      if (isControlledCollapse) {
+        onCollapsedGroupIdsChange((previous) => {
+          const base =
+            previous ?? new Set(groups.filter((group) => group.id !== selectedGroupId).map((group) => group.id));
+          return updater(base);
+        });
+        return;
+      }
+      setLocalCollapsedGroupIds(updater);
+    },
+    [isControlledCollapse, onCollapsedGroupIdsChange, groups, selectedGroupId],
+  );
+  const prevSelectedGroupIdRef = useRef<string | null>(selectedGroupId);
   const [addingInGroupId, setAddingInGroupId] = useState<string | null>(null);
   const [addingName, setAddingName] = useState("");
   // ドラッグ中はclanBattle stateを動かさない（onChangeが保存パイプライン直結のため）。
@@ -564,18 +596,22 @@ export function ClanBattleSidebar({
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
   );
 
-  // 選択中編成を含む月を自動展開する（VS Codeのファイルツリーと同じreveal方式）。
-  // 依存を選択月IDのみにして、選択が変わらない限り手動で畳んだ状態を勝手に開き直さない。
+  // 選択中編成を含む月が別月へ切り替わったときだけ自動展開する（VS Codeのファイルツリーと同じreveal方式）。
+  // タブ再マウント時に同じ選択月を手動で畳んだ状態を勝手に開き直さないよう、前回値との差分を見る。
   useEffect(() => {
+    if (prevSelectedGroupIdRef.current === selectedGroupId) {
+      return;
+    }
+    prevSelectedGroupIdRef.current = selectedGroupId;
     if (!selectedGroupId) {
       return;
     }
-    setCollapsedGroupIds((previous) => expandGroup(previous, selectedGroupId));
-  }, [selectedGroupId]);
+    updateCollapsedGroupIds((previous) => expandGroup(previous, selectedGroupId));
+  }, [selectedGroupId, updateCollapsedGroupIds]);
 
   // 月フォルダの開閉を切り替える。
   const handleToggleCollapsed = (groupId: string): void => {
-    setCollapsedGroupIds((previous) => {
+    updateCollapsedGroupIds((previous) => {
       const next = new Set(previous);
       if (next.has(groupId)) {
         next.delete(groupId);
@@ -590,7 +626,7 @@ export function ClanBattleSidebar({
   const handleAddMonthGroup = (year: number, month: number): void => {
     const existingGroup = groups.find((group) => group.year === year && group.month === month);
     if (existingGroup) {
-      setCollapsedGroupIds((previous) => expandGroup(previous, existingGroup.id));
+      updateCollapsedGroupIds((previous) => expandGroup(previous, existingGroup.id));
       return;
     }
     onAddMonthGroup(year, month);
@@ -598,7 +634,7 @@ export function ClanBattleSidebar({
 
   // ＋押下で対象月を強制展開し、その月の末尾にインライン入力欄を出す。
   const handleStartAddFormation = (groupId: string): void => {
-    setCollapsedGroupIds((previous) => expandGroup(previous, groupId));
+    updateCollapsedGroupIds((previous) => expandGroup(previous, groupId));
     if (addingInGroupId === groupId) {
       // 同じ月の＋を押し直しただけのときは入力中の文字を消さない。
       return;
@@ -643,7 +679,7 @@ export function ClanBattleSidebar({
       return;
     }
     // 折りたたんだ月へ落とした場合は結果が見えるよう展開する。
-    setCollapsedGroupIds((previous) => expandGroup(previous, target.groupId));
+    updateCollapsedGroupIds((previous) => expandGroup(previous, target.groupId));
     onMoveFormation(String(event.active.id), target.groupId, target.index);
   };
 

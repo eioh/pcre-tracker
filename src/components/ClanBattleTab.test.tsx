@@ -409,4 +409,15 @@ describe("ClanBattleTab（スマホ・タブレットのサマリー行＋編集
     const afterDelete = onChange.mock.calls[1]![0] as ClanBattleState;
     expect(afterDelete.groups[0]!.formations[0]!.members.map((member) => member.characterName)).toEqual([testCharacters[2]!.name]);
   });
+
+  it("1024px未満ではTL拡大モーダルの案内文にEscキーを表示しない", () => {
+    stubCompactMatchMedia();
+    const state = buildStateWithFormation();
+    render(<ClanBattleTabHarness masterCharacters={testCharacters} state={state} onChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "拡大表示" }));
+    const dialog = screen.getByRole("dialog", { name: "TL拡大表示" });
+    expect(dialog).toHaveTextContent("閉じるボタンで戻れます。");
+    expect(dialog).not.toHaveTextContent("Escキー");
+  });
 });
