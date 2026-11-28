@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Maximize2, Trash2 } from "lucide-react";
+import { AlertTriangle, ChevronRight, Maximize2, Trash2 } from "lucide-react";
 import { cn } from "../lib/utils";
+import { useIsMobile } from "../hooks/useIsMobile";
 import { UE1_LEVEL_VALUES, UE2_LEVEL_VALUES } from "../domain/levels";
 import type {
   CharacterProgress,
@@ -29,11 +30,23 @@ import { ClanBattleSidebar } from "./ClanBattleSidebar";
 import { characterNameCellLayoutClass, panelClass } from "./input/uiStyles";
 import { formatUeLevel } from "./input/formatters";
 import { AttributeIconLabel, RoleIconLabel } from "./input/SemanticIconLabel";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "./ui/alert-dialog";
+import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetScrollArea, SheetTitle } from "./ui/sheet";
 
 type ClanBattleTabProps = {
   masterCharacters: MasterCharacter[];
@@ -48,6 +61,12 @@ type SelectedFormation = {
   group: ClanBattleState["groups"][number];
   formation: ClanBattleFormation;
 };
+
+// 削除確認ダイアログで保持する削除対象の種別と表示情報。
+type PendingDelete =
+  | { type: "monthGroup"; groupId: string; title: string }
+  | { type: "formation"; groupId: string; formationId: string; formationName: string }
+  | { type: "member"; memberId: string; characterName: string };
 
 // 未選択・選択先消失時の既定候補として、最新の年月（サイドバー表示順）から最初の編成を返す。
 function findFirstFormation(state: ClanBattleState): SelectedFormation | null {
@@ -91,8 +110,7 @@ function toUe2SelectValue(member: ClanBattleMember): string {
   return String(member.ue2Level ?? "null");
 }
 
-// 最大育成・差分の有無を受け取り、セル全面で操作する選択欄のクラスを返す。
-// 警告用の余白を確保し、最大育成の文字色と差分警告を同時に読み取れるようにする。
+// PC横1列行の選択欄クラスを返す（育成テーブルと同じフラットな操作感を維持する）。
 function getMemberFieldClass(isMaxed: boolean, hasDiff: boolean): string {
   return cn(
     "absolute inset-0 h-full w-full min-w-0 rounded-none border-transparent bg-transparent px-2 shadow-none tabular-nums focus:ring-inset enabled:hover:bg-row-hover data-[state=open]:border-accent data-[state=open]:bg-input-bg [&>svg]:size-3 [&>svg]:opacity-0 enabled:hover:[&>svg]:opacity-70 focus-visible:[&>svg]:opacity-70 data-[state=open]:[&>svg]:opacity-70",
@@ -101,13 +119,276 @@ function getMemberFieldClass(isMaxed: boolean, hasDiff: boolean): string {
   );
 }
 
+// 編集シート内の選択欄クラスを返す（入力面・枠線・常時シェブロンで編集可能であることを明示する）。
+function getSheetFieldClass(isMaxed: boolean, hasDiff: boolean): string {
+  return cn(
+    "h-10 w-full min-w-0 rounded-[12px] border border-white/20 bg-input-bg px-3 shadow-none tabular-nums enabled:hover:border-accent/60 data-[state=open]:border-accent disabled:border-disabled-border disabled:bg-disabled-bg disabled:text-disabled-text disabled:opacity-100 [&>svg]:size-3.5 [&>svg]:opacity-70 disabled:[&>svg]:opacity-0",
+    isMaxed && "text-maxed-value",
+    // 右端シェブロンの位置を揃えたまま、警告アイコン分の余白を値側へ確保する。
+    hasDiff && "[&>span]:pr-6",
+  );
+}
+
 // 差分項目名を受け取り、操作を妨げず選択欄の手前に表示する警告アイコンを返す。
-function FieldDiffIcon({ label }: { label: string }) {
+function FieldDiffIcon({ label, inSheet = false }: { label: string; inSheet?: boolean }) {
   return (
-    <span className="pointer-events-none absolute right-6 top-1/2 -translate-y-1/2 text-chip-master-text" aria-label={`${label}に差分があります`}>
+    <span
+      className={cn(
+        "pointer-events-none absolute top-1/2 -translate-y-1/2 text-chip-master-text",
+        inSheet ? "right-8" : "right-6",
+      )}
+      aria-label={`${label}に差分があります`}
+    >
       <AlertTriangle className="size-4" aria-hidden="true" />
     </span>
   );
+}
+
+// 専用1のサマリー表示用テキストを返す（未実装は "-"、SPは "SP"、レベルは数値または "未装備"）。
+function formatMemberUe1Summary(character: MasterCharacter | undefined, member: ClanBattleMember): string {
+  if (!character?.implemented.ue1) {
+    return "-";
+  }
+  if (member.ue1SpEquipped) {
+    return "SP";
+  }
+  return member.ue1Level === null || member.ue1Level === 0 ? "未装備" : String(member.ue1Level);
+}
+
+// 専用2のサマリー表示用テキストを返す（未実装は "-"、レベルは数値または "未装備"）。
+function formatMemberUe2Summary(character: MasterCharacter | undefined, member: ClanBattleMember): string {
+  if (!character?.implemented.ue2) {
+    return "-";
+  }
+  return member.ue2Level === null || member.ue2Level === 0 ? "未装備" : String(member.ue2Level);
+}
+
+// 編成キャラのサマリー行（スマホ・タブレット用）で各項目の差分警告をインライン表示する。
+function InlineDiffIcon({ label }: { label: string }) {
+  return <AlertTriangle className="size-3 shrink-0 text-chip-master-text" aria-label={`${label}に差分があります`} />;
+}
+
+// スマホ・タブレット向けの編成キャラ編集ボトムシート。
+function ClanBattleMemberEditSheet({
+  member,
+  character,
+  diffs,
+  onOpenChange,
+  onUpdateMember,
+  onRequestDelete,
+}: {
+  member: ClanBattleMember | null;
+  character: MasterCharacter | undefined;
+  diffs: string[];
+  onOpenChange: (open: boolean) => void;
+  onUpdateMember: (memberId: string, patch: Partial<ClanBattleMember>) => void;
+  onRequestDelete: (memberId: string, characterName: string) => void;
+}) {
+  const hasDiff = diffs.length > 0;
+  const isStarMaxed = member ? member.star === (character?.implemented.star6 ? 6 : 5) : false;
+  const isConnectRankMaxed = member ? member.connectRank === 15 : false;
+  const isUe1Maxed = Boolean(
+    member &&
+      character?.implemented.ue1 &&
+      (character.implemented.ue1Sp ? member.ue1SpEquipped : member.ue1Level === UE1_LEVEL_VALUES.at(-1)),
+  );
+  const isUe2Maxed = Boolean(member && character?.implemented.ue2 && member.ue2Level === UE2_LEVEL_VALUES.at(-1));
+
+  return (
+    <Sheet open={member !== null} onOpenChange={onOpenChange}>
+      <SheetContent side="bottom" className="max-h-[85dvh] pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+        {member ? (
+          <>
+            <SheetHeader>
+              {character ? (
+                <div className="flex items-center gap-1.5">
+                  <AttributeIconLabel attribute={character.attribute} />
+                  <RoleIconLabel role={character.role} />
+                </div>
+              ) : null}
+              <SheetTitle className="text-lg">{member.characterName}</SheetTitle>
+              <SheetDescription className={hasDiff ? "text-chip-master-text" : undefined}>
+                {hasDiff ? (
+                  <span className="inline-flex items-center gap-1">
+                    <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+                    育成入力と差分があります（{diffs.join("・")}）
+                  </span>
+                ) : (
+                  "編成キャラの育成条件を編集"
+                )}
+              </SheetDescription>
+            </SheetHeader>
+
+            <SheetScrollArea className="grid content-start gap-4">
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-white/20 bg-input-bg px-3 text-sm text-main">
+                  <Checkbox
+                    checked={member.support}
+                    onCheckedChange={(checked) => onUpdateMember(member.id, { support: checked === true })}
+                  />
+                  <span>サポート</span>
+                </label>
+
+                <label className="relative flex min-h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-white/20 bg-input-bg px-3 text-sm text-main">
+                  <Checkbox
+                    checked={member.limitBreak}
+                    onCheckedChange={(checked) => onUpdateMember(member.id, { limitBreak: checked === true })}
+                  />
+                  <span>限界突破</span>
+                  {diffs.includes("限界突破") ? (
+                    <span className="ml-auto text-chip-master-text" aria-label="限界突破に差分があります">
+                      <AlertTriangle className="size-4" aria-hidden="true" />
+                    </span>
+                  ) : null}
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="grid gap-1.5 text-xs font-semibold text-muted">
+                  ☆
+                  <Select
+                    value={String(member.star)}
+                    onValueChange={(value) => onUpdateMember(member.id, { star: Number(value) as CharacterProgress["star"] })}
+                  >
+                    <div className="relative">
+                      <SelectTrigger className={getSheetFieldClass(isStarMaxed, diffs.includes("☆"))}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      {diffs.includes("☆") ? <FieldDiffIcon label="☆" inSheet /> : null}
+                    </div>
+                    <SelectContent>
+                      {Array.from({ length: character?.implemented.star6 ? 6 : 5 }, (_, index) => index + 1).map((star) => (
+                        <SelectItem key={star} value={String(star)}>
+                          {star}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+
+                <label className="grid gap-1.5 text-xs font-semibold text-muted">
+                  コネクトRANK
+                  <Select
+                    value={String(member.connectRank)}
+                    onValueChange={(value) =>
+                      onUpdateMember(member.id, { connectRank: Number(value) as CharacterProgress["connectRank"] })
+                    }
+                  >
+                    <div className="relative">
+                      <SelectTrigger className={getSheetFieldClass(isConnectRankMaxed, diffs.includes("コネクトRANK"))}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      {diffs.includes("コネクトRANK") ? <FieldDiffIcon label="コネクトRANK" inSheet /> : null}
+                    </div>
+                    <SelectContent>
+                      <SelectItem value="0">未開放</SelectItem>
+                      {Array.from({ length: 15 }, (_, index) => index + 1).map((rank) => (
+                        <SelectItem key={rank} value={String(rank)}>
+                          {rank}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+
+                <label className="grid gap-1.5 text-xs font-semibold text-muted">
+                  専用1
+                  <Select
+                    value={character?.implemented.ue1 ? toUe1SelectValue(member) : "null"}
+                    disabled={!character?.implemented.ue1}
+                    onValueChange={(value) =>
+                      onUpdateMember(member.id, {
+                        ue1Level: value === "sp" ? 370 : (Number(value) as CharacterProgress["ue1Level"]),
+                        ue1SpEquipped: value === "sp",
+                      })
+                    }
+                  >
+                    <div className="relative">
+                      <SelectTrigger className={getSheetFieldClass(isUe1Maxed, diffs.includes("専用1"))}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      {diffs.includes("専用1") ? <FieldDiffIcon label="専用1" inSheet /> : null}
+                    </div>
+                    <SelectContent>
+                      {!character?.implemented.ue1 ? <SelectItem value="null">-</SelectItem> : null}
+                      {UE1_LEVEL_VALUES.map((level) => (
+                        <SelectItem key={level} value={String(level)}>
+                          {formatUeLevel(level)}
+                        </SelectItem>
+                      ))}
+                      {character?.implemented.ue1Sp ? <SelectItem value="sp">SP</SelectItem> : null}
+                    </SelectContent>
+                  </Select>
+                </label>
+
+                <label className="grid gap-1.5 text-xs font-semibold text-muted">
+                  専用2
+                  <Select
+                    value={character?.implemented.ue2 ? toUe2SelectValue(member) : "null"}
+                    disabled={!character?.implemented.ue2}
+                    onValueChange={(value) =>
+                      onUpdateMember(member.id, { ue2Level: Number(value) as CharacterProgress["ue2Level"] })
+                    }
+                  >
+                    <div className="relative">
+                      <SelectTrigger className={getSheetFieldClass(isUe2Maxed, diffs.includes("専用2"))}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      {diffs.includes("専用2") ? <FieldDiffIcon label="専用2" inSheet /> : null}
+                    </div>
+                    <SelectContent>
+                      {!character?.implemented.ue2 ? <SelectItem value="null">-</SelectItem> : null}
+                      {UE2_LEVEL_VALUES.map((level) => (
+                        <SelectItem key={level} value={String(level)}>
+                          {formatUeLevel(level)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+              </div>
+
+              <div className="border-t border-table-border pt-3">
+                <Button
+                  variant="outline"
+                  className="min-h-10 w-full border-danger/60 bg-danger-bg/40 text-danger hover:border-danger-strong hover:text-danger-strong"
+                  onClick={() => {
+                    // 確認ダイアログのネストを防ぐため、シートを閉じてから削除確認ダイアログを開く。
+                    onOpenChange(false);
+                    onRequestDelete(member.id, member.characterName);
+                  }}
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
+                  このキャラを編成から削除
+                </Button>
+              </div>
+            </SheetScrollArea>
+          </>
+        ) : null}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+// 削除対象に応じた確認ダイアログのタイトルと本文を返す。
+function getDeleteDialogContent(pendingDelete: PendingDelete): { title: string; description: string } {
+  switch (pendingDelete.type) {
+    case "monthGroup":
+      return {
+        title: "年月グループを削除しますか？",
+        description: `「${pendingDelete.title}」と中の編成を削除します。この操作は取り消せません。`,
+      };
+    case "formation":
+      return {
+        title: "編成を削除しますか？",
+        description: `「${pendingDelete.formationName}」を削除します。この操作は取り消せません。`,
+      };
+    case "member":
+      return {
+        title: "キャラを編成から削除しますか？",
+        description: `「${pendingDelete.characterName}」をこの編成から削除します。`,
+      };
+  }
 }
 
 // TLを画面最前面で編集するためのモーダルを表示する。
@@ -169,11 +450,20 @@ export function ClanBattleTab({
   selectedFormationId,
   onSelectFormation: setSelectedFormationId,
 }: ClanBattleTabProps) {
+  // 1024px未満（スマホ・タブレット縦）では5人一覧性を優先し、サマリー行＋編集シート方式で表示する。
+  const isMobile = useIsMobile();
   const [characterSearchText, setCharacterSearchText] = useState("");
   const [isTimelineModalOpen, setIsTimelineModalOpen] = useState(false);
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const selected = findSelectedFormation(state.clanBattle, selectedFormationId);
   const selectedGroup = selected?.group ?? null;
   const selectedFormation = selected?.formation ?? null;
+  // シートで編集中のメンバーは最新stateから解決し、編成切替や削除時に自動でシートを閉じる。
+  const editingMember =
+    isMobile && editingMemberId && selectedFormation
+      ? (selectedFormation.members.find((member) => member.id === editingMemberId) ?? null)
+      : null;
   // タブ表示時、未保存・削除済みIDで既定候補へフォールバックした場合は表示中の編成IDを保存値へ反映して選択を固定する。
   // 表示時の1回だけに限定し、編成追加直後など親のstate反映前の一時的な不一致で選択を上書きしないようにする。
   useEffect(() => {
@@ -210,17 +500,17 @@ export function ClanBattleTab({
     });
   };
 
-  // 年月グループ削除前に確認し、中の編成ごと削除する。
+  // 年月グループ削除の確認ダイアログを開く。
   const handleDeleteMonthGroup = (groupId: string): void => {
-    if (!window.confirm("この年月グループと中の編成を削除しますか？")) {
+    const targetGroup = state.clanBattle.groups.find((group) => group.id === groupId);
+    if (!targetGroup) {
       return;
     }
-    updateClanBattle(
-      (previous) => ({
-        groups: previous.groups.filter((group) => group.id !== groupId),
-      }),
-      selectedGroup?.id === groupId ? null : selectedFormationId,
-    );
+    setPendingDelete({
+      type: "monthGroup",
+      groupId,
+      title: `${targetGroup.year}年${targetGroup.month}月`,
+    });
   };
 
   // 指定した年月グループの末尾へ編成を追加する。
@@ -263,21 +553,14 @@ export function ClanBattleTab({
     updateClanBattle(() => moved);
   };
 
-  // 編成削除前に確認し、選択中なら次の候補へ選択を移す。
-  const handleDeleteFormation = (groupId: string, formationId: string): void => {
-    if (!window.confirm("この編成を削除しますか？")) {
-      return;
-    }
-    updateClanBattle(
-      (previous) => ({
-        groups: previous.groups.map((group) =>
-          group.id === groupId
-            ? { ...group, formations: group.formations.filter((formation) => formation.id !== formationId) }
-            : group,
-        ),
-      }),
-      selectedFormationId === formationId ? null : selectedFormationId,
-    );
+  // 編成削除の確認ダイアログを開く。
+  const handleDeleteFormation = (groupId: string, formationId: string, formationName: string): void => {
+    setPendingDelete({
+      type: "formation",
+      groupId,
+      formationId,
+      formationName,
+    });
   };
 
   // 選択中編成の一部を更新する。
@@ -330,12 +613,47 @@ export function ClanBattleTab({
     setCharacterSearchText("");
   };
 
-  // キャラ削除前に確認し、編成から対象行を外す。
-  const handleDeleteMember = (memberId: string): void => {
-    if (!selectedFormation || !window.confirm("このキャラを編成から削除しますか？")) {
+  // キャラ削除の確認ダイアログを開く。
+  const handleDeleteMember = (memberId: string, characterName: string): void => {
+    if (!selectedFormation) {
       return;
     }
-    updateSelectedFormation({ members: selectedFormation.members.filter((member) => member.id !== memberId) });
+    setPendingDelete({
+      type: "member",
+      memberId,
+      characterName,
+    });
+  };
+
+  // 削除確認ダイアログで確定された対象を実際に削除する。
+  const handleConfirmDelete = (): void => {
+    if (!pendingDelete) {
+      return;
+    }
+    if (pendingDelete.type === "monthGroup") {
+      updateClanBattle(
+        (previous) => ({
+          groups: previous.groups.filter((group) => group.id !== pendingDelete.groupId),
+        }),
+        selectedGroup?.id === pendingDelete.groupId ? null : selectedFormationId,
+      );
+    } else if (pendingDelete.type === "formation") {
+      updateClanBattle(
+        (previous) => ({
+          groups: previous.groups.map((group) =>
+            group.id === pendingDelete.groupId
+              ? { ...group, formations: group.formations.filter((formation) => formation.id !== pendingDelete.formationId) }
+              : group,
+          ),
+        }),
+        selectedFormationId === pendingDelete.formationId ? null : selectedFormationId,
+      );
+    } else if (selectedFormation) {
+      updateSelectedFormation({
+        members: selectedFormation.members.filter((member) => member.id !== pendingDelete.memberId),
+      });
+    }
+    setPendingDelete(null);
   };
 
   return (
@@ -365,7 +683,7 @@ export function ClanBattleTab({
                   value={selectedFormation.name}
                   onChange={(event) => updateSelectedFormation({ name: event.target.value })}
                 />
-                <span className="text-xs text-muted opacity-0" aria-hidden="true">
+                <span className="hidden text-xs text-muted opacity-0 lg:inline" aria-hidden="true">
                   -
                 </span>
               </label>
@@ -380,11 +698,12 @@ export function ClanBattleTab({
                 />
                 <span className="text-xs text-muted">{formatClanBattleDamage(selectedFormation.damage)}</span>
               </label>
+              {/* コンパクト幅では全幅に広げず右寄せの控えめなサイズにし、スクロール中の誤タップを防ぐ。 */}
               <Button
                 variant="outline"
                 size="sm"
-                className="h-10 border-danger/60 bg-danger-bg/40 text-danger hover:border-danger-strong hover:text-danger-strong lg:self-end lg:mb-[22px]"
-                onClick={() => handleDeleteFormation(selectedGroup.id, selectedFormation.id)}
+                className="h-10 justify-self-end border-danger/60 bg-danger-bg/40 text-danger hover:border-danger-strong hover:text-danger-strong lg:mb-[22px] lg:self-end"
+                onClick={() => handleDeleteFormation(selectedGroup.id, selectedFormation.id, selectedFormation.name)}
               >
                 <Trash2 className="size-4" />
                 編成削除
@@ -442,20 +761,94 @@ export function ClanBattleTab({
                   const isCurrentMonth = isCurrentClanBattleMonth(selectedGroup);
                   const diffs = isCurrentMonth ? getClanBattleMemberDiffs(member, state.progressByName[member.characterName]) : [];
                   const hasDiff = diffs.length > 0;
-                  // 狭い画面は2列、デスクトップは横一列にし、入力領域を行内の各セルへ広げる。
-                  // デスクトップはサイドバー併置時（xl）にも横スクロールが出ないよう、列間を詰めてサポート列をチェック幅に抑える。
-                  // SP実装済みの専用1は、レベル上限だけでなくSP装備時に最大育成色を付ける。
+                  const isStarMaxed = member.star === (character?.implemented.star6 ? 6 : 5);
+                  const isConnectRankMaxed = member.connectRank === 15;
+                  const isUe1Maxed = Boolean(
+                    character?.implemented.ue1 &&
+                      (character.implemented.ue1Sp ? member.ue1SpEquipped : member.ue1Level === UE1_LEVEL_VALUES.at(-1)),
+                  );
+                  const isUe2Maxed = Boolean(character?.implemented.ue2 && member.ue2Level === UE2_LEVEL_VALUES.at(-1));
+
+                  // スマホ・タブレット（1024px未満）: 5人編成を一望できるサマリー行。タップで編集ボトムシートを開く。
+                  if (isMobile) {
+                    const ue1Summary = formatMemberUe1Summary(character, member);
+                    const ue2Summary = formatMemberUe2Summary(character, member);
+                    return (
+                      <article
+                        key={member.id}
+                        className={cn(
+                          "flex min-w-0 items-center border-b border-table-border last:border-b-0 odd:bg-row-odd even:bg-row-even hover:bg-row-hover",
+                          hasDiff && "border-l-2 border-l-accent",
+                        )}
+                      >
+                        <button
+                          type="button"
+                          aria-label={`${member.characterName}の編成設定を編集`}
+                          onClick={() => setEditingMemberId(member.id)}
+                          className="flex min-h-[72px] min-w-0 flex-1 items-center justify-between gap-2 px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40"
+                        >
+                          <span className="grid min-w-0 flex-1 gap-1">
+                            {/* 1段目: 属性・ロール + キャラ名 + サポ/限突バッジ */}
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              {character ? (
+                                <span className="inline-flex shrink-0 items-center gap-1">
+                                  <AttributeIconLabel attribute={character.attribute} />
+                                  <RoleIconLabel role={character.role} />
+                                </span>
+                              ) : null}
+                              <span className="min-w-0 truncate text-sm font-bold text-main">{member.characterName}</span>
+                              {member.support ? (
+                                <Badge className="shrink-0 border-accent/50 bg-accent/15 text-accent">サポ</Badge>
+                              ) : null}
+                              {diffs.includes("限界突破") ? (
+                                <span className="inline-flex shrink-0 items-center gap-0.5 text-[0.72rem] font-semibold text-chip-master-text">
+                                  {member.limitBreak ? "限突" : "限突未"}
+                                  <InlineDiffIcon label="限界突破" />
+                                </span>
+                              ) : member.limitBreak ? (
+                                <Badge variant="muted" className="shrink-0">
+                                  限突
+                                </Badge>
+                              ) : null}
+                            </span>
+
+                            {/* 2段目: 育成状況サマリー（最大育成はゴールド、差分項目は警告アイコンを添える） */}
+                            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs tabular-nums leading-tight">
+                              <span className={cn("inline-flex items-center gap-0.5", isStarMaxed ? "text-maxed-value" : "text-muted")}>
+                                ☆{member.star}
+                                {diffs.includes("☆") ? <InlineDiffIcon label="☆" /> : null}
+                              </span>
+                              <span className={cn("inline-flex items-center gap-0.5", isConnectRankMaxed ? "text-maxed-value" : "text-muted")}>
+                                CR{member.connectRank}
+                                {diffs.includes("コネクトRANK") ? <InlineDiffIcon label="コネクトRANK" /> : null}
+                              </span>
+                              <span className={cn("inline-flex items-center gap-0.5", isUe1Maxed ? "text-maxed-value" : "text-muted")}>
+                                専用1: {ue1Summary}
+                                {diffs.includes("専用1") ? <InlineDiffIcon label="専用1" /> : null}
+                              </span>
+                              <span className={cn("inline-flex items-center gap-0.5", isUe2Maxed ? "text-maxed-value" : "text-muted")}>
+                                専用2: {ue2Summary}
+                                {diffs.includes("専用2") ? <InlineDiffIcon label="専用2" /> : null}
+                              </span>
+                            </span>
+                          </span>
+                          <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                        </button>
+                      </article>
+                    );
+                  }
+
+                  // PC（1024px以上）: サイドバー併置時にも横スクロールが出ない横1列フラット行。
                   return (
                     <article
                       key={member.id}
                       className={cn(
-                        "grid grid-cols-2 gap-x-2 border-b border-table-border px-2 last:border-b-0 odd:bg-row-odd even:bg-row-even hover:bg-row-hover lg:min-w-[820px] lg:gap-x-1 lg:grid-cols-[minmax(160px,1.2fr)_56px_88px_80px_112px_120px_112px_44px] lg:items-stretch",
+                        "grid min-w-[820px] grid-cols-[minmax(160px,1.2fr)_56px_88px_80px_112px_120px_112px_44px] items-stretch gap-x-1 border-b border-table-border px-2 last:border-b-0 odd:bg-row-odd even:bg-row-even hover:bg-row-hover",
                         hasDiff && "border-l-2 border-l-accent",
                       )}
                     >
-                      {/* 名前ブロックはモバイルでは2列分を使い、キャラ名の折返しを防ぐ。 */}
                       {/* 育成入力と同じく、属性・ロールのアイコンを名前の上の段に置く。 */}
-                      <div className="col-span-2 flex min-h-[72px] min-w-0 items-center px-2 lg:col-span-1">
+                      <div className="flex min-h-[72px] min-w-0 items-center px-2">
                         <div className={cn(characterNameCellLayoutClass, "min-w-0")}>
                           {character ? (
                             <div className="flex items-center gap-1.5">
@@ -476,9 +869,7 @@ export function ClanBattleTab({
 
                       <label className="relative grid min-h-[72px] grid-rows-[auto_1fr] gap-1 pt-2 text-xs text-muted">
                         限界突破
-                        <span
-                          className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 px-2 pr-10 hover:bg-row-hover"
-                        >
+                        <span className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 px-2 pr-10 hover:bg-row-hover">
                           <Checkbox checked={member.limitBreak} onCheckedChange={(checked) => updateMember(member.id, { limitBreak: checked === true })} />
                           <span>{member.limitBreak ? "済" : "未"}</span>
                           {hasDiff && diffs.includes("限界突破") ? <FieldDiffIcon label="限界突破" /> : null}
@@ -489,7 +880,7 @@ export function ClanBattleTab({
                         ☆
                         <Select value={String(member.star)} onValueChange={(value) => updateMember(member.id, { star: Number(value) as CharacterProgress["star"] })}>
                           <div className="relative min-h-11">
-                            <SelectTrigger className={getMemberFieldClass(member.star === (character?.implemented.star6 ? 6 : 5), diffs.includes("☆"))}>
+                            <SelectTrigger className={getMemberFieldClass(isStarMaxed, diffs.includes("☆"))}>
                               <SelectValue />
                             </SelectTrigger>
                             {hasDiff && diffs.includes("☆") ? <FieldDiffIcon label="☆" /> : null}
@@ -511,7 +902,7 @@ export function ClanBattleTab({
                           onValueChange={(value) => updateMember(member.id, { connectRank: Number(value) as CharacterProgress["connectRank"] })}
                         >
                           <div className="relative min-h-11">
-                            <SelectTrigger className={getMemberFieldClass(member.connectRank === 15, diffs.includes("コネクトRANK"))}>
+                            <SelectTrigger className={getMemberFieldClass(isConnectRankMaxed, diffs.includes("コネクトRANK"))}>
                               <SelectValue />
                             </SelectTrigger>
                             {hasDiff && diffs.includes("コネクトRANK") ? <FieldDiffIcon label="コネクトRANK" /> : null}
@@ -540,7 +931,7 @@ export function ClanBattleTab({
                           }
                         >
                           <div className="relative min-h-11">
-                            <SelectTrigger className={getMemberFieldClass(Boolean(character?.implemented.ue1 && (character.implemented.ue1Sp ? member.ue1SpEquipped : member.ue1Level === UE1_LEVEL_VALUES.at(-1))), diffs.includes("専用1"))}>
+                            <SelectTrigger className={getMemberFieldClass(isUe1Maxed, diffs.includes("専用1"))}>
                               <SelectValue />
                             </SelectTrigger>
                             {hasDiff && diffs.includes("専用1") ? <FieldDiffIcon label="専用1" /> : null}
@@ -566,7 +957,7 @@ export function ClanBattleTab({
                           onValueChange={(value) => updateMember(member.id, { ue2Level: Number(value) as CharacterProgress["ue2Level"] })}
                         >
                           <div className="relative min-h-11">
-                            <SelectTrigger className={getMemberFieldClass(Boolean(character?.implemented.ue2 && member.ue2Level === UE2_LEVEL_VALUES.at(-1)), diffs.includes("専用2"))}>
+                            <SelectTrigger className={getMemberFieldClass(isUe2Maxed, diffs.includes("専用2"))}>
                               <SelectValue />
                             </SelectTrigger>
                             {hasDiff && diffs.includes("専用2") ? <FieldDiffIcon label="専用2" /> : null}
@@ -582,13 +973,12 @@ export function ClanBattleTab({
                         </Select>
                       </label>
 
-                      {/* 狭い画面では削除操作を2列分に広げ、行内の入力と押し間違えにくくする。 */}
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="col-span-2 min-h-11 rounded-none text-danger hover:text-danger-strong lg:col-span-1 lg:h-full"
+                        className="h-full w-full rounded-none text-danger hover:text-danger-strong"
                         aria-label={`${member.characterName}を削除`}
-                        onClick={() => handleDeleteMember(member.id)}
+                        onClick={() => handleDeleteMember(member.id, member.characterName)}
                       >
                         <Trash2 className="size-4" />
                       </Button>
@@ -625,6 +1015,43 @@ export function ClanBattleTab({
           onClose={() => setIsTimelineModalOpen(false)}
         />
       ) : null}
+
+      <ClanBattleMemberEditSheet
+        member={editingMember}
+        character={editingMember ? characterByName.get(editingMember.characterName) : undefined}
+        diffs={
+          editingMember && selectedGroup && isCurrentClanBattleMonth(selectedGroup)
+            ? getClanBattleMemberDiffs(editingMember, state.progressByName[editingMember.characterName])
+            : []
+        }
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingMemberId(null);
+          }
+        }}
+        onUpdateMember={updateMember}
+        onRequestDelete={handleDeleteMember}
+      />
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingDelete(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{pendingDelete ? getDeleteDialogContent(pendingDelete).title : ""}</AlertDialogTitle>
+            <AlertDialogDescription>{pendingDelete ? getDeleteDialogContent(pendingDelete).description : ""}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>キャンセル</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmDelete}>削除する</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

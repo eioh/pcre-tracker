@@ -238,12 +238,11 @@ function SortableFormationRow({
         <File className="size-4 shrink-0" aria-hidden="true" />
         <span className="block min-w-0 truncate font-semibold">{formation.name}</span>
       </button>
-      {/* ホバー時のみ表示（タッチ端末は常時表示）。Tailwind v4ではgroup-hover自体が@media(hover:hover)でラップされるため、
-          非表示化のみ明示的に[@media(hover:hover)]:opacity-0で指定する。フォーカス時も表示してキーボード操作に対応する。 */}
+      {/* 通常時は控えめに常時表示し、ホバー・フォーカス時に濃くする（タッチ端末は常時100%）。 */}
       <Button
         variant="ghost"
         size="sm"
-        className="mr-1 shrink-0 max-lg:min-h-11 max-lg:min-w-11 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+        className="mr-1 shrink-0 max-lg:min-h-11 max-lg:min-w-11 [@media(hover:hover)]:opacity-60 group-hover:opacity-100 focus-visible:opacity-100"
         aria-label={`${formation.name}をコピー`}
         onClick={onCopy}
       >
@@ -457,12 +456,12 @@ function MonthFolder({
             </Badge>
           ) : null}
         </button>
-        {/* ホバー時のみ表示（タッチ端末は常時表示）。max-lg:min-h-11/min-w-11 はコンパクト幅（1024px未満）のみタップ領域を44pxへ広げるスタイル調整。
+        {/* 通常時は控えめに常時表示し、ホバー・フォーカス時に濃くする（タッチ端末は常時100%）。max-lg:min-h-11/min-w-11 はコンパクト幅（1024px未満）のみタップ領域を44pxへ広げるスタイル調整。
             onPointerDownのpreventDefaultはインライン入力欄からフォーカスを奪わないため（奪うとblurキャンセルが走り、入力中の文字が消える）。 */}
         <Button
           variant="ghost"
           size="sm"
-          className="shrink-0 max-lg:min-h-11 max-lg:min-w-11 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          className="shrink-0 max-lg:min-h-11 max-lg:min-w-11 [@media(hover:hover)]:opacity-60 group-hover:opacity-100 focus-visible:opacity-100"
           aria-label={`${title}に編成を追加`}
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => onStartAddFormation(group.id)}
@@ -472,7 +471,7 @@ function MonthFolder({
         <Button
           variant="ghost"
           size="sm"
-          className="shrink-0 text-danger hover:text-danger-strong max-lg:min-h-11 max-lg:min-w-11 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          className="shrink-0 text-danger hover:text-danger-strong max-lg:min-h-11 max-lg:min-w-11 [@media(hover:hover)]:opacity-60 group-hover:opacity-100 focus-visible:opacity-100"
           aria-label={`${title}を削除`}
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => onDeleteMonthGroup(group.id)}
