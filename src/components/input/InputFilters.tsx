@@ -135,7 +135,7 @@ export const InputFilters = memo(function InputFilters({
           className="border-danger/60 bg-danger-bg/40 text-danger hover:border-danger-strong hover:text-danger-strong"
           onClick={resetFilters}
         >
-          リセット
+          フィルタをリセット
         </Button>
       </div>
       <p className={`${sectionLabelClass} mb-1`}>ソート</p>
