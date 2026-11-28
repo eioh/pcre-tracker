@@ -23,7 +23,7 @@ const sheetVariants = cva("fixed z-50 flex flex-col gap-4 border-white/20 bg-pop
   variants: {
     side: {
       top: "inset-x-0 top-0 rounded-b-[12px] border-b",
-      bottom: "inset-x-0 bottom-0 rounded-t-[12px] border-t",
+      bottom: "inset-x-0 bottom-0 rounded-t-[12px] border-t md:mx-auto md:max-w-[600px] md:border-x",
       left: "inset-y-0 left-0 h-full w-3/4 max-w-sm border-r",
       right: "inset-y-0 right-0 h-full w-3/4 max-w-sm border-l",
     },

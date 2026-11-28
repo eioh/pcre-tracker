@@ -1,6 +1,6 @@
 export const panelClass =
   "rounded-[8px] border border-panel-border bg-linear-to-br from-section-from to-section-to p-5 shadow-panel";
-export const inputToolbarClass = "grid grid-cols-1 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]";
+export const inputToolbarClass = "grid grid-cols-1 gap-3 sm:grid-cols-2";
 export const sectionLabelClass = "mb-2 text-sm font-semibold text-sub";
 // フィルタのトリガーに付ける強調スタイル。data-active="true"（既定値から変更済み）は枠線と薄い背景で強調し、
 // data-active="false"（既定値）は値の文字を薄くして、設定中の項目が浮き上がるようにする。
