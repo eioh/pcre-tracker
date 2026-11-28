@@ -17,12 +17,12 @@ function buildProps() {
   };
 }
 
-// モバイル判定（max-width: 767px）へ常にマッチする matchMedia のスタブを生成する。
+// コンパクト幅判定（max-width: 1023px）へ常にマッチする matchMedia のスタブを生成する。
 function stubMobileMatchMedia(): void {
   vi.stubGlobal(
     "matchMedia",
     vi.fn().mockImplementation((query: string) => ({
-      matches: query === "(max-width: 767px)",
+      matches: query === "(max-width: 1023px)",
       media: query,
       onchange: null,
       addEventListener: () => {},
@@ -126,6 +126,16 @@ describe("ConnectRankCalcTab（モバイル）", () => {
     // 全件削除で空状態メッセージへ戻る。
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
     expect(screen.getByText("キャラクターを追加して素材を計算できます")).toBeInTheDocument();
+  });
+
+  it("検索コンボボックスはコンパクト幅で全幅表示し、デスクトップ幅で320pxに制限する", () => {
+    stubMobileMatchMedia();
+    const props = buildProps();
+    render(<ConnectRankCalcTab {...props} />);
+
+    const comboboxWrapper = screen.getByRole("combobox").closest("div.relative.mb-5") as HTMLElement;
+    expect(comboboxWrapper).not.toBeNull();
+    expect(comboboxWrapper).toHaveClass("w-full", "lg:w-[320px]");
   });
 });
 

@@ -79,7 +79,7 @@ function getMultiSelectTrigger(title: string): HTMLElement {
 
 // リセットボタンの配置変更に影響されないよう、アクセシブル名で取得する。
 function getFilterResetButton(): HTMLButtonElement {
-  return screen.getByRole("button", { name: "リセット" }) as HTMLButtonElement;
+  return screen.getByRole("button", { name: "フィルタをリセット" }) as HTMLButtonElement;
 }
 
 describe("InputFilters", () => {

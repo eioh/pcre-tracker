@@ -41,7 +41,7 @@ import {
   AlertDialogTitle,
 } from "./components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
-import { PenLine, LayoutDashboard, Coins, Calculator, Swords } from "lucide-react";
+import { PenLine, LayoutDashboard, Coins, Calculator, Swords, Loader2 } from "lucide-react";
 import { HeaderDataMenu } from "./components/HeaderDataMenu";
 import { SyncHeader } from "./components/SyncHeader";
 import { MobileHeader } from "./components/MobileHeader";
@@ -85,8 +85,11 @@ type ProgressPatch = Partial<
 // タブの遅延読み込み中に表示するフォールバックUI。
 function TabLoadingFallback() {
   return (
-    <section className="flex min-h-[200px] items-center justify-center rounded-[8px] border border-white/30 bg-linear-to-br from-section-from to-section-to p-8">
-      <p className="text-sm text-muted">読み込み中...</p>
+    <section className="flex min-h-[200px] items-center justify-center rounded-[8px] border border-panel-border bg-linear-to-br from-section-from to-section-to p-8">
+      <p className="inline-flex items-center gap-2 text-sm text-muted">
+        <Loader2 className="size-4 animate-spin text-accent" aria-hidden="true" />
+        読み込み中...
+      </p>
     </section>
   );
 }
@@ -120,9 +123,11 @@ export default function App() {
   const [inputSettingsSyncToken, setInputSettingsSyncToken] = useState(0);
   const [connectRankCalcResetToken, setConnectRankCalcResetToken] = useState(0);
   const [hasOpenedInput, setHasOpenedInput] = useState(() => uiState.activeTab === "input");
+  // クラバトサイドバーの月フォルダ開閉状態をタブ切替後も維持するためのセッション内state。
+  const [clanBattleCollapsedGroupIds, setClanBattleCollapsedGroupIds] = useState<Set<string> | null>(null);
   // 現在のパス名（SPA フォールバックでの簡易ルーティング用。設計判断 1）。
   const [pathname, setPathname] = useState(() => window.location.pathname);
-  // 768px 未満ではコンパクトヘッダー（MobileHeader）へ切り替える。
+  // 1024px 未満ではコンパクトヘッダー（MobileHeader）へ切り替える。
   const isMobile = useIsMobile();
 
   // ブラウザの戻る/進む操作でパス名の state を追随させる。
@@ -530,7 +535,7 @@ export default function App() {
         isMobile ? "pb-[calc(3.5rem+env(safe-area-inset-bottom)+1rem)]" : "pb-9",
       )}
     >
-      {/* 768px 未満はコンパクトヘッダー+メニューシート、それ以上はドロップダウン集約ヘッダーを描画する。 */}
+      {/* 1024px 未満はコンパクトヘッダー+メニューシート、それ以上はドロップダウン集約ヘッダーを描画する。 */}
       {isMobile ? (
         <MobileHeader
           isLoggedIn={sync.isLoggedIn}
@@ -650,6 +655,8 @@ export default function App() {
               onChange={handleUpdateClanBattle}
               selectedFormationId={safeUiState.clanBattle.selectedFormationId}
               onSelectFormation={handleSelectClanBattleFormation}
+              collapsedGroupIds={clanBattleCollapsedGroupIds}
+              onCollapsedGroupIdsChange={setClanBattleCollapsedGroupIds}
             />
           </Suspense>
         </TabsContent>

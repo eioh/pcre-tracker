@@ -1,6 +1,6 @@
 import { useState, type ComponentProps } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ClanBattleState, StoredStateV1 } from "../domain/types";
 import {
   createClanBattleFormation,
@@ -297,11 +297,10 @@ describe("ClanBattleTab（選択編成の既定値と復元）", () => {
     expect(onSelectFormation).toHaveBeenCalledWith(newer);
   });
 
-  it("選択中の編成を削除すると、削除後の状態で最新月の先頭編成を選び直す", () => {
+  it("選択中の編成を削除すると、確認ダイアログで確定後に最新月の先頭編成を選び直す", () => {
     const { state, older, newer } = buildStateWithMonths();
     const onSelectFormation = vi.fn();
     const onChange = vi.fn();
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     render(
       <ClanBattleTabHarness
         masterCharacters={testCharacters}
@@ -313,12 +312,112 @@ describe("ClanBattleTab（選択編成の既定値と復元）", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "編成削除" }));
-    confirmSpy.mockRestore();
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "削除する" }));
 
     const nextState = onChange.mock.calls[0]![0] as ClanBattleState;
     const nextSelectedId = onSelectFormation.mock.calls.at(-1)![0] as string;
     // 同じ月に残った「新しい月の編成2」が最新月の先頭となり、古い月には戻らない。
     expect(nextSelectedId).not.toBe(older);
     expect(nextState.groups[1]!.formations[0]!.id).toBe(nextSelectedId);
+  });
+
+  it("年月グループ・編成・キャラの削除確認ダイアログでキャンセルすると削除されない", () => {
+    const state = buildStateWithFormation();
+    const onChange = vi.fn();
+    render(<ClanBattleTabHarness masterCharacters={testCharacters} state={state} onChange={onChange} />);
+
+    // 年月グループ削除 → キャンセル
+    fireEvent.click(screen.getByRole("button", { name: "2020年1月を削除" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("年月グループを削除しますか？");
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+    expect(onChange).not.toHaveBeenCalled();
+
+    // 編成削除 → キャンセル
+    fireEvent.click(screen.getByRole("button", { name: "編成削除" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("編成を削除しますか？");
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+    expect(onChange).not.toHaveBeenCalled();
+
+    // キャラ削除 → キャンセル → 再度開いて確定
+    const targetName = testCharacters[0]!.name;
+    fireEvent.click(screen.getByRole("button", { name: `${targetName}を削除` }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("キャラを編成から削除しますか？");
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: `${targetName}を削除` }));
+    fireEvent.click(screen.getByRole("button", { name: "削除する" }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const nextState = onChange.mock.calls[0]![0] as ClanBattleState;
+    expect(nextState.groups[0]!.formations[0]!.members.map((member) => member.characterName)).toEqual([testCharacters[2]!.name]);
+  });
+});
+
+// コンパクト幅（1024px未満）にマッチする matchMedia スタブを生成する。
+function stubCompactMatchMedia(): void {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(max-width: 1023px)",
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })),
+  );
+}
+
+describe("ClanBattleTab（スマホ・タブレットのサマリー行＋編集シート）", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("1024px未満ではサマリー行を表示し、タップで開く編集シートから更新と削除ができる", () => {
+    stubCompactMatchMedia();
+    const state = buildStateWithFormation();
+    const targetName = testCharacters[0]!.name;
+    const onChange = vi.fn();
+    render(<ClanBattleTabHarness masterCharacters={testCharacters} state={state} onChange={onChange} />);
+
+    // 一覧はサマリー行のみでインラインのセレクトは描画されない。
+    const firstCard = screen.getAllByRole("article")[0]!;
+    expect(within(firstCard).queryByRole("combobox")).toBeNull();
+    expect(firstCard).toHaveTextContent(targetName);
+    expect(firstCard).toHaveTextContent("☆");
+    expect(firstCard).toHaveTextContent("CR");
+
+    // サマリー行をタップすると編集ボトムシートが開く。
+    fireEvent.click(screen.getByRole("button", { name: `${targetName}の編成設定を編集` }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent(targetName);
+
+    // シート内からサポートをONにできる。
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "サポート" }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect((onChange.mock.calls[0]![0] as ClanBattleState).groups[0]!.formations[0]!.members[0]!.support).toBe(true);
+
+    // シート内の削除ボタンから確認ダイアログを経て削除できる。
+    fireEvent.click(within(dialog).getByRole("button", { name: "このキャラを編成から削除" }));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("キャラを編成から削除しますか？");
+    fireEvent.click(screen.getByRole("button", { name: "削除する" }));
+    expect(onChange).toHaveBeenCalledTimes(2);
+    const afterDelete = onChange.mock.calls[1]![0] as ClanBattleState;
+    expect(afterDelete.groups[0]!.formations[0]!.members.map((member) => member.characterName)).toEqual([testCharacters[2]!.name]);
+  });
+
+  it("1024px未満ではTL拡大モーダルの案内文にEscキーを表示しない", () => {
+    stubCompactMatchMedia();
+    const state = buildStateWithFormation();
+    render(<ClanBattleTabHarness masterCharacters={testCharacters} state={state} onChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "拡大表示" }));
+    const dialog = screen.getByRole("dialog", { name: "TL拡大表示" });
+    expect(dialog).toHaveTextContent("閉じるボタンで戻れます。");
+    expect(dialog).not.toHaveTextContent("Escキー");
   });
 });

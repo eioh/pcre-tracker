@@ -144,7 +144,7 @@ export function ConnectRankCalcTab({ masterCharacters, state, resetToken, onStat
   }, [rowCosts]);
 
   return (
-    <section className="grid gap-3">
+    <section className="grid min-w-0 gap-3">
       {/* キャラ追加エリア */}
       <CharacterCombobox candidates={availableCharacters} onSelect={handleAddCharacter} resetToken={resetToken} />
 
@@ -154,7 +154,7 @@ export function ConnectRankCalcTab({ masterCharacters, state, resetToken, onStat
           <p className="text-sm text-muted">キャラクターを追加して素材を計算できます</p>
         </div>
       ) : isMobile ? (
-        <div className="grid gap-2">
+        <div className="grid min-w-0 gap-2">
           {/* 合計素材カード。テーブルの集計行（TableFooter）と同じ合計値を先頭に常時表示する。 */}
           <TotalCostCard totalCost={totalCost} />
           {calcState.entries.map((entry, index) => (
@@ -329,7 +329,8 @@ function CharacterCombobox({
   );
 
   return (
-    <div ref={containerRef} className="relative mb-5 w-[320px]">
+    // コンパクト幅（1024px未満）は下のカード幅に揃えて全幅にし、デスクトップ幅では320pxに抑える。
+    <div ref={containerRef} className="relative mb-5 w-full lg:w-[320px]">
       <div className="flex items-center gap-3">
         <div className="relative flex-1">
           <input
@@ -427,7 +428,7 @@ function CalcRow({
       <TableCell className="text-left">
         <div className="flex items-center gap-1.5">
           {entry.characterName}
-          {isOverTarget && <AlertTriangle className="size-4 text-yellow-400" aria-label="現在ランクが目標以上です" />}
+          {isOverTarget && <AlertTriangle className="size-4 text-chip-master-text" aria-label="現在ランクが目標以上です" />}
         </div>
       </TableCell>
       <TableCell className="text-center">{currentRank}</TableCell>
@@ -481,7 +482,13 @@ function CalcRow({
         </div>
       </TableCell>
       <TableCell>
-        <Button variant="ghost" size="sm" onClick={() => onRemove(entry.characterName)} aria-label={`${entry.characterName}を削除`}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-danger hover:text-danger-strong"
+          onClick={() => onRemove(entry.characterName)}
+          aria-label={`${entry.characterName}を削除`}
+        >
           <Trash2 className="size-4" aria-hidden="true" />
         </Button>
       </TableCell>
@@ -523,7 +530,7 @@ function MaterialChipGrid({ cost }: { cost: ConnectRankMaterialCost }) {
 // モバイル用の合計素材カード。テーブルの集計行（TableFooter）に相当する合計値を表示する。
 function TotalCostCard({ totalCost }: { totalCost: ConnectRankMaterialCost }) {
   return (
-    <article className="grid gap-2 rounded-[8px] border border-table-wrap-border bg-table-wrap-bg p-3">
+    <article className="grid min-w-0 gap-2 rounded-[8px] border border-table-wrap-border bg-table-wrap-bg p-3">
       <p className="m-0 text-sm font-semibold text-main">集計</p>
       <MaterialChipGrid cost={totalCost} />
     </article>
@@ -563,25 +570,47 @@ function CalcCard({
   }, [currentRank]);
 
   return (
-    <article className="grid gap-2 rounded-[8px] border border-table-wrap-border bg-table-wrap-bg p-3">
-      {/* 1段目: キャラ名 + 差分警告アイコン + 削除ボタン */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5">
+    <article className="grid min-w-0 gap-2 rounded-[8px] border border-table-wrap-border bg-table-wrap-bg p-3">
+      {/* 1段目: キャラ名 + 差分警告アイコン + 並び替え(▲▼)・削除ボタン */}
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <span className="truncate text-sm font-semibold text-main">{entry.characterName}</span>
           {isOverTarget && (
-            <AlertTriangle className="size-4 shrink-0 text-yellow-400" aria-label="現在ランクが目標以上です" />
+            <AlertTriangle className="size-4 shrink-0 text-chip-master-text" aria-label="現在ランクが目標以上です" />
           )}
         </div>
-        {/* min-h-11 / min-w-11（44px）でタップ領域を確保する。 */}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="min-h-11 min-w-11 shrink-0"
-          onClick={() => onRemove(entry.characterName)}
-          aria-label={`${entry.characterName}を削除`}
-        >
-          <Trash2 className="size-4" aria-hidden="true" />
-        </Button>
+        {/* 並び替えと削除を1段目右端に集約し、3段目の素材チップを全幅表示にする。min-h-10/min-w-10（40px）でタップ領域を確保する。 */}
+        <div className="flex shrink-0 items-center gap-0.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="min-h-10 min-w-10 p-0"
+            disabled={index === 0}
+            onClick={() => onMove(entry.characterName, "up")}
+            aria-label={`${entry.characterName}を上に移動`}
+          >
+            <ChevronUp className="size-4" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="min-h-10 min-w-10 p-0"
+            disabled={index === entryCount - 1}
+            onClick={() => onMove(entry.characterName, "down")}
+            aria-label={`${entry.characterName}を下に移動`}
+          >
+            <ChevronDown className="size-4" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-1 min-h-10 min-w-10 p-0 text-danger hover:text-danger-strong"
+            onClick={() => onRemove(entry.characterName)}
+            aria-label={`${entry.characterName}を削除`}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
       </div>
 
       {/* 2段目: 現在ランク → 目標ランク Select */}
@@ -612,34 +641,8 @@ function CalcCard({
         )}
       </div>
 
-      {/* 3段目: 素材チップ（3列×2行）+ ▲▼移動ボタン */}
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <MaterialChipGrid cost={cost} />
-        </div>
-        <div className="flex shrink-0 flex-col">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="min-h-11 min-w-11"
-            disabled={index === 0}
-            onClick={() => onMove(entry.characterName, "up")}
-            aria-label={`${entry.characterName}を上に移動`}
-          >
-            <ChevronUp className="size-4" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="min-h-11 min-w-11"
-            disabled={index === entryCount - 1}
-            onClick={() => onMove(entry.characterName, "down")}
-            aria-label={`${entry.characterName}を下に移動`}
-          >
-            <ChevronDown className="size-4" aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
+      {/* 3段目: 素材チップ（3列×2行、集計カードと同じ全幅で表示する） */}
+      <MaterialChipGrid cost={cost} />
     </article>
   );
 }

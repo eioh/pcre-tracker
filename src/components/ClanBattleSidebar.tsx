@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { ChevronDown, Copy, File, Folder, FolderOpen, Plus, Trash2 } from "lucide-react";
 import {
@@ -41,6 +41,9 @@ type ClanBattleSidebarProps = {
   onAddFormation: (groupId: string, name: string) => void;
   onCopyFormation: (groupId: string, formationId: string) => void;
   onMoveFormation: (formationId: string, toGroupId: string, toIndex: number) => void;
+  /** タブ切替をまたいで保持する月フォルダの折りたたみID集合（null は初回既定値を使用）。未指定時はローカルstateで管理する。 */
+  collapsedGroupIds?: Set<string> | null;
+  onCollapsedGroupIdsChange?: Dispatch<SetStateAction<Set<string> | null>>;
 };
 
 // ドロップ先（挿入先の月グループと、その月の配列における挿入位置）。
@@ -187,12 +190,12 @@ function DropIndicatorLine({ position }: { position: "before" | "after" }) {
 }
 
 // DragOverlayでポインタに追従させる編成行のコピー（表示専用）。
-// max-md:min-h-11 は実際の行（コピーボタンで44pxへ広がる）と高さを揃えるために必須。
+// max-lg:min-h-11 は実際の行（コピーボタンで44pxへ広がる）と高さを揃えるために必須。
 // オーバーレイの矩形がactive.rectになるため、高さがずれると挿入位置の前後判定もずれる。
 function FormationRowPreview({ formation }: { formation: ClanBattleFormation }) {
   return (
     // pl-11 は編成行と同じインデント。オーバーレイの幅は元の行の矩形に合わせられるため、アイコン位置も行と揃う（高さは変えない）。
-    <div className="pointer-events-none flex min-w-0 items-center gap-1.5 rounded-[8px] border border-accent bg-selected py-2 pl-11 pr-3 text-sm text-main shadow-panel max-md:min-h-11">
+    <div className="pointer-events-none flex min-w-0 items-center gap-1.5 rounded-[8px] border border-accent bg-selected py-2 pl-11 pr-3 text-sm text-main shadow-panel max-lg:min-h-11">
       <File className="size-4 shrink-0" aria-hidden="true" />
       <span className="block min-w-0 truncate font-semibold">{formation.name}</span>
     </div>
@@ -238,12 +241,11 @@ function SortableFormationRow({
         <File className="size-4 shrink-0" aria-hidden="true" />
         <span className="block min-w-0 truncate font-semibold">{formation.name}</span>
       </button>
-      {/* ホバー時のみ表示（タッチ端末は常時表示）。Tailwind v4ではgroup-hover自体が@media(hover:hover)でラップされるため、
-          非表示化のみ明示的に[@media(hover:hover)]:opacity-0で指定する。フォーカス時も表示してキーボード操作に対応する。 */}
+      {/* 通常時は控えめに常時表示し、ホバー・フォーカス時に濃くする（タッチ端末は常時100%）。 */}
       <Button
         variant="ghost"
         size="sm"
-        className="mr-1 shrink-0 max-md:min-h-11 max-md:min-w-11 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+        className="mr-1 shrink-0 max-lg:min-h-11 max-lg:min-w-11 [@media(hover:hover)]:opacity-60 group-hover:opacity-100 focus-visible:opacity-100"
         aria-label={`${formation.name}をコピー`}
         onClick={onCopy}
       >
@@ -275,7 +277,7 @@ function InlineFormationInput({
         value={value}
         aria-label="編成名"
         placeholder="編成名"
-        className="h-9 min-w-0 flex-1 max-md:min-h-11"
+        className="h-9 min-w-0 flex-1 max-lg:min-h-11"
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           // IME変換中のEnter・Escapeは変換の確定/取り消し操作なので、編成の作成・入力欄のキャンセルには使わない。
@@ -322,7 +324,7 @@ function AddMonthPopover({ onAddMonthGroup }: { onAddMonthGroup: (year: number, 
   return (
     <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
       <Popover.Trigger asChild>
-        <Button variant="outline" size="sm" className="h-9 shrink-0 max-md:min-h-11">
+        <Button variant="outline" size="sm" className="h-9 shrink-0 max-lg:min-h-11">
           <Plus className="size-4" aria-hidden="true" />
           月を追加
         </Button>
@@ -365,7 +367,7 @@ function AddMonthPopover({ onAddMonthGroup }: { onAddMonthGroup: (year: number, 
               </Select>
             </label>
           </div>
-          <Button size="sm" className="h-9 bg-none bg-accent max-md:min-h-11" onClick={handleAdd}>
+          <Button size="sm" className="h-9 bg-none bg-accent max-lg:min-h-11" onClick={handleAdd}>
             追加
           </Button>
         </Popover.Content>
@@ -438,7 +440,7 @@ function MonthFolder({
           ref={isCollapsed ? setMonthEndDroppableRef : undefined}
           aria-expanded={!isCollapsed}
           aria-controls={bodyId}
-          className={`inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-[8px] px-1.5 py-1.5 text-left text-sm font-semibold text-main transition max-md:min-h-11 ${
+          className={`inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-[8px] px-1.5 py-1.5 text-left text-sm font-semibold text-main transition max-lg:min-h-11 ${
             isCollapsed && isMonthEndDroppableOver ? "ring-2 ring-accent" : ""
           } ${isCollapsed && hasSelectedFormation ? "" : "hover:text-accent"}`}
           onClick={() => onToggleCollapsed(group.id)}
@@ -457,12 +459,12 @@ function MonthFolder({
             </Badge>
           ) : null}
         </button>
-        {/* ホバー時のみ表示（タッチ端末は常時表示）。max-md:min-h-11/min-w-11 はモバイル（768px未満）のみタップ領域を44pxへ広げるスタイル調整。
+        {/* 通常時は控えめに常時表示し、ホバー・フォーカス時に濃くする（タッチ端末は常時100%）。max-lg:min-h-11/min-w-11 はコンパクト幅（1024px未満）のみタップ領域を44pxへ広げるスタイル調整。
             onPointerDownのpreventDefaultはインライン入力欄からフォーカスを奪わないため（奪うとblurキャンセルが走り、入力中の文字が消える）。 */}
         <Button
           variant="ghost"
           size="sm"
-          className="shrink-0 max-md:min-h-11 max-md:min-w-11 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          className="shrink-0 max-lg:min-h-11 max-lg:min-w-11 [@media(hover:hover)]:opacity-60 group-hover:opacity-100 focus-visible:opacity-100"
           aria-label={`${title}に編成を追加`}
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => onStartAddFormation(group.id)}
@@ -472,7 +474,7 @@ function MonthFolder({
         <Button
           variant="ghost"
           size="sm"
-          className="shrink-0 text-danger hover:text-danger-strong max-md:min-h-11 max-md:min-w-11 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          className="shrink-0 text-danger hover:text-danger-strong max-lg:min-h-11 max-lg:min-w-11 [@media(hover:hover)]:opacity-60 group-hover:opacity-100 focus-visible:opacity-100"
           aria-label={`${title}を削除`}
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => onDeleteMonthGroup(group.id)}
@@ -545,13 +547,42 @@ export function ClanBattleSidebar({
   onAddFormation,
   onCopyFormation,
   onMoveFormation,
+  collapsedGroupIds: controlledCollapsedGroupIds,
+  onCollapsedGroupIdsChange,
 }: ClanBattleSidebarProps) {
   const sortedGroups = useMemo(() => sortClanBattleMonthGroups(groups), [groups]);
   const selectedGroupId = useMemo(() => findGroupIdByFormationId(groups, selectedFormationId), [groups, selectedFormationId]);
   // 折りたたみ側を記録する（新規追加した月は自動的に展開状態になる）。初期値は選択中編成を含む月以外すべて折りたたみ。
-  const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(
+  // 親から状態が渡されている場合はタブ切替をまたいで保持し、未指定時はローカルstateへフォールバックする。
+  const [localCollapsedGroupIds, setLocalCollapsedGroupIds] = useState<Set<string>>(
     () => new Set(groups.filter((group) => group.id !== selectedGroupId).map((group) => group.id)),
   );
+  const isControlledCollapse = controlledCollapsedGroupIds !== undefined && onCollapsedGroupIdsChange !== undefined;
+  const collapsedGroupIds = useMemo(() => {
+    if (!isControlledCollapse) {
+      return localCollapsedGroupIds;
+    }
+    return (
+      controlledCollapsedGroupIds ??
+      new Set(groups.filter((group) => group.id !== selectedGroupId).map((group) => group.id))
+    );
+  }, [isControlledCollapse, controlledCollapsedGroupIds, localCollapsedGroupIds, groups, selectedGroupId]);
+  // 外部保持またはローカルstateへ月フォルダの折りたたみ更新を適用する。
+  const updateCollapsedGroupIds = useCallback(
+    (updater: (previous: Set<string>) => Set<string>): void => {
+      if (isControlledCollapse) {
+        onCollapsedGroupIdsChange((previous) => {
+          const base =
+            previous ?? new Set(groups.filter((group) => group.id !== selectedGroupId).map((group) => group.id));
+          return updater(base);
+        });
+        return;
+      }
+      setLocalCollapsedGroupIds(updater);
+    },
+    [isControlledCollapse, onCollapsedGroupIdsChange, groups, selectedGroupId],
+  );
+  const prevSelectedGroupIdRef = useRef<string | null>(selectedGroupId);
   const [addingInGroupId, setAddingInGroupId] = useState<string | null>(null);
   const [addingName, setAddingName] = useState("");
   // ドラッグ中はclanBattle stateを動かさない（onChangeが保存パイプライン直結のため）。
@@ -565,18 +596,22 @@ export function ClanBattleSidebar({
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
   );
 
-  // 選択中編成を含む月を自動展開する（VS Codeのファイルツリーと同じreveal方式）。
-  // 依存を選択月IDのみにして、選択が変わらない限り手動で畳んだ状態を勝手に開き直さない。
+  // 選択中編成を含む月が別月へ切り替わったときだけ自動展開する（VS Codeのファイルツリーと同じreveal方式）。
+  // タブ再マウント時に同じ選択月を手動で畳んだ状態を勝手に開き直さないよう、前回値との差分を見る。
   useEffect(() => {
+    if (prevSelectedGroupIdRef.current === selectedGroupId) {
+      return;
+    }
+    prevSelectedGroupIdRef.current = selectedGroupId;
     if (!selectedGroupId) {
       return;
     }
-    setCollapsedGroupIds((previous) => expandGroup(previous, selectedGroupId));
-  }, [selectedGroupId]);
+    updateCollapsedGroupIds((previous) => expandGroup(previous, selectedGroupId));
+  }, [selectedGroupId, updateCollapsedGroupIds]);
 
   // 月フォルダの開閉を切り替える。
   const handleToggleCollapsed = (groupId: string): void => {
-    setCollapsedGroupIds((previous) => {
+    updateCollapsedGroupIds((previous) => {
       const next = new Set(previous);
       if (next.has(groupId)) {
         next.delete(groupId);
@@ -591,7 +626,7 @@ export function ClanBattleSidebar({
   const handleAddMonthGroup = (year: number, month: number): void => {
     const existingGroup = groups.find((group) => group.year === year && group.month === month);
     if (existingGroup) {
-      setCollapsedGroupIds((previous) => expandGroup(previous, existingGroup.id));
+      updateCollapsedGroupIds((previous) => expandGroup(previous, existingGroup.id));
       return;
     }
     onAddMonthGroup(year, month);
@@ -599,7 +634,7 @@ export function ClanBattleSidebar({
 
   // ＋押下で対象月を強制展開し、その月の末尾にインライン入力欄を出す。
   const handleStartAddFormation = (groupId: string): void => {
-    setCollapsedGroupIds((previous) => expandGroup(previous, groupId));
+    updateCollapsedGroupIds((previous) => expandGroup(previous, groupId));
     if (addingInGroupId === groupId) {
       // 同じ月の＋を押し直しただけのときは入力中の文字を消さない。
       return;
@@ -644,7 +679,7 @@ export function ClanBattleSidebar({
       return;
     }
     // 折りたたんだ月へ落とした場合は結果が見えるよう展開する。
-    setCollapsedGroupIds((previous) => expandGroup(previous, target.groupId));
+    updateCollapsedGroupIds((previous) => expandGroup(previous, target.groupId));
     onMoveFormation(String(event.active.id), target.groupId, target.index);
   };
 

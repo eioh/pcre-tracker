@@ -2,21 +2,31 @@ import type { ReactNode } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetScrollArea, SheetTitle } from "../ui/sheet";
 
 type InputFilterSheetProps = {
-  // シートの開閉状態（永続化しないローカル state を親が持つ）。
+  // シートの開閉状態。
   open: boolean;
   // シートの開閉通知。
   onOpenChange: (open: boolean) => void;
+  // 表示位置（モバイルはボトムシート、PCは右側ドロワー）。
+  side?: "bottom" | "right";
   // 配線済みのフィルタ・表示設定 UI（InputFilters / InputMemoryCalcSettings）を親から受け取る。
   children: ReactNode;
 };
 
-// モバイル向けの絞り込み・表示設定ボトムシート。
+// 絞り込み・表示設定シート。モバイルではボトムシート、PC では右側ドロワーとして開く。
 // props の再宣言を避けるため、フィルタ UI は配線済みの children として受け取る薄いラッパーに徹する。
-export function InputFilterSheet({ open, onOpenChange, children }: InputFilterSheetProps) {
+export function InputFilterSheet({ open, onOpenChange, side = "bottom", children }: InputFilterSheetProps) {
+  const isRightDrawer = side === "right";
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      {/* iOS の safe-area（ホームバー）を padding で回避しつつ、はみ出す分は本文だけを縦スクロールで閲覧する */}
-      <SheetContent side="bottom" className="max-h-[85dvh] pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+      {/* モバイルは iOS の safe-area を回避するボトムシート、PC は2列フィルタが収まる右側ドロワーにする */}
+      <SheetContent
+        side={side}
+        className={
+          isRightDrawer
+            ? "w-full max-w-[460px]"
+            : "max-h-[85dvh] pb-[calc(env(safe-area-inset-bottom)+1.25rem)]"
+        }
+      >
         <SheetHeader>
           <SheetTitle>絞り込みと表示設定</SheetTitle>
           <SheetDescription className="sr-only">

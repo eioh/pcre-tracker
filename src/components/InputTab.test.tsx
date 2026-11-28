@@ -75,12 +75,12 @@ function buildStateWithOwnedFlags(baseState: StoredStateV1, ownedByName: Record<
   return { ...baseState, progressByName: nextProgressByName };
 }
 
-// モバイル判定（max-width: 767px）へ常にマッチする matchMedia のスタブを生成する。
+// コンパクト幅判定（max-width: 1023px）へ常にマッチする matchMedia のスタブを生成する。
 function stubMobileMatchMedia(): void {
   vi.stubGlobal(
     "matchMedia",
     vi.fn().mockImplementation((query: string) => ({
-      matches: query === "(max-width: 767px)",
+      matches: query === "(max-width: 1023px)",
       media: query,
       onchange: null,
       addEventListener: () => {},
@@ -93,18 +93,21 @@ function stubMobileMatchMedia(): void {
 }
 
 describe("InputTab", () => {
-  it("検索欄のリセットボタンで文字列を空へ戻せる", async () => {
+  it("検索欄のクリアボタンは入力中のみ表示され、クリックで文字列を空へ戻せる", async () => {
     const props = buildProps();
     render(<InputTab {...props} />);
+
+    expect(screen.queryByRole("button", { name: "検索をクリア" })).not.toBeInTheDocument();
 
     fireEvent.change(getSearchInput(), { target: { value: "ユイ" } });
     await waitFor(() => {
       expect(getSearchInput().value).toBe("ユイ");
     });
 
-    fireEvent.click(screen.getAllByRole("button", { name: "リセット" })[0] as HTMLButtonElement);
+    fireEvent.click(screen.getByRole("button", { name: "検索をクリア" }));
 
     expect(getSearchInput().value).toBe("");
+    expect(screen.queryByRole("button", { name: "検索をクリア" })).not.toBeInTheDocument();
   });
 
   it("詳細設定は初期表示で閉じており、クリックで展開できる", () => {
@@ -326,7 +329,6 @@ describe("InputTab", () => {
     });
     const initialSettings = {
       ...props.initialSettings,
-      isDetailSettingsOpen: true,
       sortKey: "ownedMemoryPiece" as const,
       sortDirection: "desc" as const,
     };
@@ -474,7 +476,7 @@ describe("InputTab", () => {
 
       fireEvent.click(filterButton);
       const dialog = screen.getByRole("dialog", { name: "絞り込みと表示設定" });
-      fireEvent.click(within(dialog).getByRole("button", { name: "リセット" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "フィルタをリセット" }));
 
       // シート表示中は外側が aria-hidden になるため、保持済みの要素参照で属性を検証する。
       expect(within(filterButton).queryByText("1")).not.toBeInTheDocument();
