@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CharacterProgress, MasterCharacter } from "../../domain/types";
 import type { Ue1MemoryCalcMode } from "../../utils/ue1MemoryCost";
 import type { StarMemoryCalcMode } from "../../utils/starMemoryCost";
+import { cn } from "../../lib/utils";
 import { memorySourceLabelMap, sourceChipClassMap } from "./constants";
 import { AttributeIconLabel, RoleIconLabel } from "./SemanticIconLabel";
 import {
@@ -112,7 +113,7 @@ const TableRow = memo(function TableRow({
         </label>
       </TableCell>
       <TableCell className="sticky left-14 z-[4] border-r border-table-border px-2.5 whitespace-nowrap font-bold">
-        <div className={`${characterNameCellLayoutClass} min-w-0`}>
+        <div className={cn(characterNameCellLayoutClass, "min-w-0")}>
           <div className={characterTagLineClass}>
             <span className={character.limited ? "text-limited-text" : "text-normal-text"}>{character.limited ? "限定" : "恒常"}</span>
             <span className="text-tag-separator">/</span>
