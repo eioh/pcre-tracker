@@ -224,15 +224,15 @@ function ClanBattleMemberEditSheet({
 
             <SheetScrollArea className="grid content-start gap-4">
               <div className="grid grid-cols-2 gap-3">
-                <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-white/20 bg-input-bg px-3 text-sm text-main">
+                <Label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-white/20 bg-input-bg px-3 text-sm font-normal text-main">
                   <Checkbox
                     checked={member.support}
                     onCheckedChange={(checked) => onUpdateMember(member.id, { support: checked === true })}
                   />
                   <span>サポート</span>
-                </label>
+                </Label>
 
-                <label className="relative flex min-h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-white/20 bg-input-bg px-3 text-sm text-main">
+                <Label className="relative flex min-h-10 cursor-pointer items-center gap-2 rounded-[12px] border border-white/20 bg-input-bg px-3 text-sm font-normal text-main">
                   <Checkbox
                     checked={member.limitBreak}
                     onCheckedChange={(checked) => onUpdateMember(member.id, { limitBreak: checked === true })}
@@ -243,18 +243,20 @@ function ClanBattleMemberEditSheet({
                       <AlertTriangle className="size-4" aria-hidden="true" />
                     </span>
                   ) : null}
-                </label>
+                </Label>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <label className="grid gap-1.5 text-xs font-semibold text-muted">
-                  ☆
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cb-member-sheet-star" className="text-xs font-semibold text-muted">
+                    ☆
+                  </Label>
                   <Select
                     value={String(member.star)}
                     onValueChange={(value) => onUpdateMember(member.id, { star: Number(value) as CharacterProgress["star"] })}
                   >
                     <div className="relative">
-                      <SelectTrigger className={getSheetFieldClass(isStarMaxed, diffs.includes("☆"))}>
+                      <SelectTrigger id="cb-member-sheet-star" className={getSheetFieldClass(isStarMaxed, diffs.includes("☆"))}>
                         <SelectValue />
                       </SelectTrigger>
                       {diffs.includes("☆") ? <FieldDiffIcon label="☆" inSheet /> : null}
@@ -267,10 +269,12 @@ function ClanBattleMemberEditSheet({
                       ))}
                     </SelectContent>
                   </Select>
-                </label>
+                </div>
 
-                <label className="grid gap-1.5 text-xs font-semibold text-muted">
-                  コネクトRANK
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cb-member-sheet-connect-rank" className="text-xs font-semibold text-muted">
+                    コネクトRANK
+                  </Label>
                   <Select
                     value={String(member.connectRank)}
                     onValueChange={(value) =>
@@ -278,7 +282,10 @@ function ClanBattleMemberEditSheet({
                     }
                   >
                     <div className="relative">
-                      <SelectTrigger className={getSheetFieldClass(isConnectRankMaxed, diffs.includes("コネクトRANK"))}>
+                      <SelectTrigger
+                        id="cb-member-sheet-connect-rank"
+                        className={getSheetFieldClass(isConnectRankMaxed, diffs.includes("コネクトRANK"))}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       {diffs.includes("コネクトRANK") ? <FieldDiffIcon label="コネクトRANK" inSheet /> : null}
@@ -292,10 +299,12 @@ function ClanBattleMemberEditSheet({
                       ))}
                     </SelectContent>
                   </Select>
-                </label>
+                </div>
 
-                <label className="grid gap-1.5 text-xs font-semibold text-muted">
-                  専用1
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cb-member-sheet-ue1" className="text-xs font-semibold text-muted">
+                    専用1
+                  </Label>
                   <Select
                     value={character?.implemented.ue1 ? toUe1SelectValue(member) : "null"}
                     disabled={!character?.implemented.ue1}
@@ -307,7 +316,7 @@ function ClanBattleMemberEditSheet({
                     }
                   >
                     <div className="relative">
-                      <SelectTrigger className={getSheetFieldClass(isUe1Maxed, diffs.includes("専用1"))}>
+                      <SelectTrigger id="cb-member-sheet-ue1" className={getSheetFieldClass(isUe1Maxed, diffs.includes("専用1"))}>
                         <SelectValue />
                       </SelectTrigger>
                       {diffs.includes("専用1") ? <FieldDiffIcon label="専用1" inSheet /> : null}
@@ -322,10 +331,12 @@ function ClanBattleMemberEditSheet({
                       {character?.implemented.ue1Sp ? <SelectItem value="sp">SP</SelectItem> : null}
                     </SelectContent>
                   </Select>
-                </label>
+                </div>
 
-                <label className="grid gap-1.5 text-xs font-semibold text-muted">
-                  専用2
+                <div className="grid gap-1.5">
+                  <Label htmlFor="cb-member-sheet-ue2" className="text-xs font-semibold text-muted">
+                    専用2
+                  </Label>
                   <Select
                     value={character?.implemented.ue2 ? toUe2SelectValue(member) : "null"}
                     disabled={!character?.implemented.ue2}
@@ -334,7 +345,7 @@ function ClanBattleMemberEditSheet({
                     }
                   >
                     <div className="relative">
-                      <SelectTrigger className={getSheetFieldClass(isUe2Maxed, diffs.includes("専用2"))}>
+                      <SelectTrigger id="cb-member-sheet-ue2" className={getSheetFieldClass(isUe2Maxed, diffs.includes("専用2"))}>
                         <SelectValue />
                       </SelectTrigger>
                       {diffs.includes("専用2") ? <FieldDiffIcon label="専用2" inSheet /> : null}
@@ -348,7 +359,7 @@ function ClanBattleMemberEditSheet({
                       ))}
                     </SelectContent>
                   </Select>
-                </label>
+                </div>
               </div>
 
               <div className="border-t border-table-border pt-3">

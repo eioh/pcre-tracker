@@ -438,7 +438,7 @@ export function InputTab({
                   type="button"
                   aria-label="検索をクリア"
                   onClick={handleSearchReset}
-                  className="absolute right-1 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                  className="absolute right-0 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                 >
                   <X className="size-4" aria-hidden="true" />
                 </button>
@@ -522,7 +522,7 @@ export function InputTab({
                 type="button"
                 aria-label="検索をクリア"
                 onClick={handleSearchReset}
-                className="absolute right-1 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                className="absolute right-0 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
