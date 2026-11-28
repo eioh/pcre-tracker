@@ -65,9 +65,9 @@ export function DashboardTab({ masterCharacters, state }: DashboardTabProps) {
 
   return (
     <section className="grid gap-5">
-      <header className="grid gap-1">
+      <div className="grid gap-1">
         <h2 className="m-0 text-[0.95rem] font-semibold tracking-[0.1em] text-sub">進捗ダッシュボード</h2>
-      </header>
+      </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <StatCard

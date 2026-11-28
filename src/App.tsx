@@ -123,6 +123,8 @@ export default function App() {
   const [inputSettingsSyncToken, setInputSettingsSyncToken] = useState(0);
   const [connectRankCalcResetToken, setConnectRankCalcResetToken] = useState(0);
   const [hasOpenedInput, setHasOpenedInput] = useState(() => uiState.activeTab === "input");
+  // クラバトサイドバーの月フォルダ開閉状態をタブ切替後も維持するためのセッション内state。
+  const [clanBattleCollapsedGroupIds, setClanBattleCollapsedGroupIds] = useState<Set<string> | null>(null);
   // 現在のパス名（SPA フォールバックでの簡易ルーティング用。設計判断 1）。
   const [pathname, setPathname] = useState(() => window.location.pathname);
   // 1024px 未満ではコンパクトヘッダー（MobileHeader）へ切り替える。
@@ -653,6 +655,8 @@ export default function App() {
               onChange={handleUpdateClanBattle}
               selectedFormationId={safeUiState.clanBattle.selectedFormationId}
               onSelectFormation={handleSelectClanBattleFormation}
+              collapsedGroupIds={clanBattleCollapsedGroupIds}
+              onCollapsedGroupIdsChange={setClanBattleCollapsedGroupIds}
             />
           </Suspense>
         </TabsContent>

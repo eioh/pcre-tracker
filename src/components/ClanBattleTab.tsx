@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { AlertTriangle, ChevronRight, Maximize2, Trash2 } from "lucide-react";
 import { cn } from "../lib/utils";
 import { useIsMobile } from "../hooks/useIsMobile";
@@ -55,6 +55,9 @@ type ClanBattleTabProps = {
   // 選択中の編成ID（タブ切り替えをまたいで保持するため親のUI状態で管理する）。
   selectedFormationId: string | null;
   onSelectFormation: (formationId: string | null) => void;
+  // 月フォルダの折りたたみ状態（タブ切り替えをまたいで保持するため任意で親から受け取る）。
+  collapsedGroupIds?: Set<string> | null;
+  onCollapsedGroupIdsChange?: Dispatch<SetStateAction<Set<string> | null>>;
 };
 
 type SelectedFormation = {
@@ -395,11 +398,13 @@ function getDeleteDialogContent(pendingDelete: PendingDelete): { title: string; 
 function TimelineModal({
   formationName,
   value,
+  isMobile,
   onChange,
   onClose,
 }: {
   formationName: string;
   value: string;
+  isMobile: boolean;
   onChange: (value: string) => void;
   onClose: () => void;
 }) {
@@ -418,24 +423,35 @@ function TimelineModal({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-5" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="timeline-modal-title"
+    >
       <section className="grid h-[86vh] w-full max-w-[980px] grid-rows-[auto_1fr_auto] gap-3 rounded-[8px] border border-panel-border bg-popover-bg p-5 shadow-panel">
-        <header className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h3 className="m-0 text-base font-semibold text-main">TL拡大表示</h3>
+            <h3 id="timeline-modal-title" className="m-0 text-base font-semibold text-main">
+              TL拡大表示
+            </h3>
             <p className="m-0 text-sm text-muted">{formationName}</p>
           </div>
           <Button variant="outline" size="sm" onClick={onClose}>
             閉じる
           </Button>
-        </header>
+        </div>
         <textarea
           value={value}
           onChange={(event) => onChange(event.target.value)}
           className="min-h-0 w-full resize-none rounded-[8px] border border-white/20 bg-input-bg p-4 font-mono text-sm leading-7 text-main outline-none focus:border-accent-strong focus:ring-2 focus:ring-accent-strong/40"
           placeholder="1:30　○×○×○　オートON"
         />
-        <p className="m-0 text-xs text-muted">Escキーまたは閉じるボタンで戻れます。入力内容は編成のTLへ反映されます。</p>
+        <p className="m-0 text-xs text-muted">
+          {isMobile
+            ? "閉じるボタンで戻れます。入力内容は編成のTLへ反映されます。"
+            : "Escキーまたは閉じるボタンで戻れます。入力内容は編成のTLへ反映されます。"}
+        </p>
       </section>
     </div>
   );
@@ -449,6 +465,8 @@ export function ClanBattleTab({
   onChange,
   selectedFormationId,
   onSelectFormation: setSelectedFormationId,
+  collapsedGroupIds,
+  onCollapsedGroupIdsChange,
 }: ClanBattleTabProps) {
   // 1024px未満（スマホ・タブレット縦）では5人一覧性を優先し、サマリー行＋編集シート方式で表示する。
   const isMobile = useIsMobile();
@@ -667,6 +685,8 @@ export function ClanBattleTab({
         onAddFormation={handleAddFormation}
         onCopyFormation={handleCopyFormation}
         onMoveFormation={handleMoveFormation}
+        collapsedGroupIds={collapsedGroupIds}
+        onCollapsedGroupIdsChange={onCollapsedGroupIdsChange}
       />
 
       <section className={`${panelClass} min-w-0`}>
@@ -676,7 +696,7 @@ export function ClanBattleTab({
           </div>
         ) : (
           <div className="grid gap-5">
-            <header className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_auto] lg:items-start">
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_auto] lg:items-start">
               <label className="grid gap-1.5 text-sm text-muted">
                 編成名
                 <Input
@@ -708,7 +728,7 @@ export function ClanBattleTab({
                 <Trash2 className="size-4" />
                 編成削除
               </Button>
-            </header>
+            </div>
 
             <section className="grid gap-3">
               <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
@@ -1011,6 +1031,7 @@ export function ClanBattleTab({
         <TimelineModal
           formationName={selectedFormation.name}
           value={selectedFormation.timeline}
+          isMobile={isMobile}
           onChange={(timeline) => updateSelectedFormation({ timeline })}
           onClose={() => setIsTimelineModalOpen(false)}
         />
