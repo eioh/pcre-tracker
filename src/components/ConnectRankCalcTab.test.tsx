@@ -127,6 +127,16 @@ describe("ConnectRankCalcTab（モバイル）", () => {
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
     expect(screen.getByText("キャラクターを追加して素材を計算できます")).toBeInTheDocument();
   });
+
+  it("検索コンボボックスはコンパクト幅で全幅表示し、デスクトップ幅で320pxに制限する", () => {
+    stubMobileMatchMedia();
+    const props = buildProps();
+    render(<ConnectRankCalcTab {...props} />);
+
+    const comboboxWrapper = screen.getByRole("combobox").closest("div.relative.mb-5") as HTMLElement;
+    expect(comboboxWrapper).not.toBeNull();
+    expect(comboboxWrapper).toHaveClass("w-full", "lg:w-[320px]");
+  });
 });
 
 describe("ConnectRankCalcTab（デスクトップ）", () => {
