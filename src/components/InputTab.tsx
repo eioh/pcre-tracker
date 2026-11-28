@@ -1,4 +1,4 @@
-import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { CharacterProgress, MasterCharacter, StoredStateV1 } from "../domain/types";
 import type { MultiSelection } from "../domain/multiSelection";
@@ -480,8 +480,9 @@ export function InputTab({
     return (
       <>
         <div className="sticky top-0 z-10 bg-bg-end py-2.5">
+          {/* 1段目: 検索欄（入力中のみ右端に×クリアボタン）＋フィルタボタン。高さを増やさず2段目の窮屈さを解消する。 */}
           <div className="flex items-center gap-2">
-            <div className="relative w-full">
+            <div className="relative min-w-0 flex-1">
               <Search
                 aria-hidden="true"
                 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
@@ -490,24 +491,38 @@ export function InputTab({
                 aria-label="キャラ検索"
                 value={searchText}
                 onChange={(event) => setSearchText(event.target.value)}
-                className="pl-9"
+                className="pl-9 pr-10"
                 placeholder="例: ヒヨリ"
               />
+              {searchText.length > 0 ? (
+                <button
+                  type="button"
+                  aria-label="検索をクリア"
+                  onClick={handleSearchReset}
+                  className="absolute right-1 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              ) : null}
             </div>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="shrink-0 border-danger/60 bg-danger-bg/40 text-danger hover:border-danger-strong hover:text-danger-strong"
-              onClick={handleSearchReset}
+              className="min-h-10 shrink-0"
+              onClick={() => setIsFilterSheetOpen(true)}
             >
-              リセット
+              <SlidersHorizontal className="size-4" aria-hidden="true" />
+              フィルタ
+              {activeDetailFilterCount > 0 ? (
+                <Badge className="border-accent/40 bg-accent/10 px-1.5 text-accent">{activeDetailFilterCount}</Badge>
+              ) : null}
             </Button>
           </div>
 
-          <div className="mt-2 flex items-center gap-2">
-            {/* チップ行は将来の項目追加に備えて横スクロール可能にする（表示件数とフィルタボタンは右端に固定） */}
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+          {/* 2段目: クイックフィルタチップ＋表示件数。フィルタボタンを1段目へ移したことで360pxでも横スクロール不要になる。 */}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <QuickFilterChip
                 label="所持のみ"
                 selected={ownedFilter === "owned"}
@@ -519,22 +534,9 @@ export function InputTab({
                 onClick={() => setOwnedFilter((previous) => (previous === "unowned" ? "all" : "unowned"))}
               />
             </div>
-            <span className="shrink-0 text-xs whitespace-nowrap text-muted">
+            <span className="shrink-0 text-xs whitespace-nowrap text-muted tabular-nums">
               表示件数: {visibleRowsWithCurrentProgress.length}
             </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="shrink-0"
-              onClick={() => setIsFilterSheetOpen(true)}
-            >
-              <SlidersHorizontal className="size-4" aria-hidden="true" />
-              フィルタ
-              {activeDetailFilterCount > 0 ? (
-                <Badge className="border-accent/40 bg-accent/10 px-1.5 text-accent">{activeDetailFilterCount}</Badge>
-              ) : null}
-            </Button>
           </div>
           {listRefreshNotice ? <div className="mt-2">{listRefreshNotice}</div> : null}
         </div>
@@ -566,28 +568,27 @@ export function InputTab({
       <section className={panelClass}>
         <div className="mb-3 grid gap-1.5 text-sm text-muted">
           <Label>キャラ検索</Label>
-          <div className="flex items-center gap-2">
-            <div className="relative w-full">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
-              />
-              <Input
-                value={searchText}
-                onChange={(event) => setSearchText(event.target.value)}
-                className="pl-9"
-                placeholder="例: ヒヨリ"
-              />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="shrink-0 border-danger/60 bg-danger-bg/40 text-danger hover:border-danger-strong hover:text-danger-strong"
-              onClick={handleSearchReset}
-            >
-              リセット
-            </Button>
+          <div className="relative w-full">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+            />
+            <Input
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              className="pl-9 pr-10"
+              placeholder="例: ヒヨリ"
+            />
+            {searchText.length > 0 ? (
+              <button
+                type="button"
+                aria-label="検索をクリア"
+                onClick={handleSearchReset}
+                className="absolute right-1 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted transition hover:bg-white/10 hover:text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            ) : null}
           </div>
         </div>
 
