@@ -90,7 +90,7 @@ export function MultiSelectFilter<T extends string | number>({
               <Button
                 variant="outline"
                 size="sm"
-                className="flex-1 px-2"
+                className="flex-1 border-danger/60 bg-danger-bg/40 px-2 text-danger hover:border-danger-strong hover:text-danger-strong"
                 disabled={isNoneSelected}
                 onClick={() => onValueChange([])}
               >
