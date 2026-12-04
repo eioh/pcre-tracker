@@ -14,7 +14,16 @@ const SheetOverlay = React.forwardRef<
   React.ComponentRef<typeof SheetPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Overlay>
 >(function SheetOverlay({ className, ...props }, ref) {
-  return <SheetPrimitive.Overlay ref={ref} className={cn("fixed inset-0 z-50 bg-black/65", className)} {...props} />;
+  return (
+    <SheetPrimitive.Overlay
+      ref={ref}
+      className={cn(
+        "fixed inset-0 z-50 bg-black/65 motion-safe:data-[state=open]:animate-sheet-overlay-in motion-safe:data-[state=closed]:animate-sheet-overlay-out",
+        className,
+      )}
+      {...props}
+    />
+  );
 });
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 
@@ -22,10 +31,12 @@ SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
 const sheetVariants = cva("fixed z-50 flex flex-col gap-4 border-white/20 bg-popover-bg p-5 shadow-panel", {
   variants: {
     side: {
-      top: "inset-x-0 top-0 rounded-b-[12px] border-b",
-      bottom: "inset-x-0 bottom-0 rounded-t-[12px] border-t md:mx-auto md:max-w-[600px] md:border-x",
-      left: "inset-y-0 left-0 h-full w-3/4 max-w-sm border-r",
-      right: "inset-y-0 right-0 h-full w-3/4 max-w-sm border-l",
+      top: "inset-x-0 top-0 rounded-b-[12px] border-b motion-safe:data-[state=open]:animate-sheet-in-top motion-safe:data-[state=closed]:animate-sheet-out-top",
+      bottom:
+        "inset-x-0 bottom-0 rounded-t-[12px] border-t motion-safe:data-[state=open]:animate-sheet-in-bottom motion-safe:data-[state=closed]:animate-sheet-out-bottom md:mx-auto md:max-w-[600px] md:border-x",
+      left: "inset-y-0 left-0 h-full w-3/4 max-w-sm border-r motion-safe:data-[state=open]:animate-sheet-in-left motion-safe:data-[state=closed]:animate-sheet-out-left",
+      right:
+        "inset-y-0 right-0 h-full w-3/4 max-w-sm border-l motion-safe:data-[state=open]:animate-sheet-in-right motion-safe:data-[state=closed]:animate-sheet-out-right",
     },
   },
   defaultVariants: {

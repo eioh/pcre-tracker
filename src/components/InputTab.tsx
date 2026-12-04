@@ -1,4 +1,4 @@
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { CharacterProgress, MasterCharacter, StoredStateV1 } from "../domain/types";
 import type { MultiSelection } from "../domain/multiSelection";
@@ -402,8 +402,8 @@ export function InputTab({
     </>
   );
 
-  // 一覧更新はフィルタ設定と分離する。モバイルではsticky領域、PCではテーブル直前に表示する。
-  const listRefreshNotice = hasUnappliedProgressChanges ? (
+  // モバイル用の一覧更新案内。PC ではテーブルの縦位置がずれないよう検索欄と同じ 1 行ツールバーへ統合する。
+  const mobileListRefreshNotice = hasUnappliedProgressChanges ? (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2">
       <p role="status" className="m-0 text-xs text-main md:text-sm">育成データが変更されています</p>
       <Button type="button" size="sm" className="min-h-10 shrink-0" onClick={handleRefreshList}>
@@ -477,7 +477,7 @@ export function InputTab({
               表示件数: {visibleRowsWithCurrentProgress.length}
             </span>
           </div>
-          {listRefreshNotice ? <div className="mt-2">{listRefreshNotice}</div> : null}
+          {mobileListRefreshNotice ? <div className="mt-2">{mobileListRefreshNotice}</div> : null}
         </div>
 
         <InputFilterSheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
@@ -499,13 +499,14 @@ export function InputTab({
     );
   }
 
-  // デスクトップ（1024px 以上）: 検索欄・詳細設定ボタン・表示件数を1行ツールバーに集約し、
+  // デスクトップ（1024px 以上）: 検索欄・詳細設定ボタン・変更通知/一覧更新・表示件数を1行ツールバーに集約し、
+  // 育成データの編集中もツールバーの高さを変えず、テーブルの縦位置がずれないようにする。
   // 詳細設定は右側ドロワー（InputFilterSheet side="right"）で開いてテーブルの視界を保ちながら絞り込めるようにする。
   return (
     <>
       <section className={panelClass}>
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          <div className="relative min-w-0 flex-1 max-w-md">
+        <div data-testid="input-desktop-toolbar" className="mb-3 flex items-center gap-3">
+          <div className="relative min-w-44 flex-1 max-w-md">
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
@@ -541,18 +542,34 @@ export function InputTab({
           </Button>
 
           {!isDetailSettingsOpen && activeDetailFilterCount > 0 ? (
-            <Badge className="shrink-0 border-accent/40 bg-accent/10 text-accent">
+            <Badge className="min-h-10 shrink-0 border-accent/40 bg-accent/10 px-3 py-1.5 text-xs text-accent">
               <span>フィルタ適用中</span>
               <span className="ml-1 tabular-nums">({activeDetailFilterCount})</span>
             </Badge>
           ) : null}
 
-          <p className="m-0 ml-auto shrink-0 text-sm whitespace-nowrap text-muted tabular-nums">
-            表示件数: {visibleRowsWithCurrentProgress.length}
-          </p>
-        </div>
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            {hasUnappliedProgressChanges ? (
+              <div
+                title="育成データが変更されています。一覧を更新すると絞り込みと並び順に反映されます"
+                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-accent/40 bg-accent/10 pl-3 pr-1"
+              >
+                <span role="status" className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-main">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+                  変更あり
+                </span>
+                <Button type="button" size="sm" className="h-8 shrink-0 gap-1.5 px-3" onClick={handleRefreshList}>
+                  <RefreshCw className="size-3.5" aria-hidden="true" />
+                  一覧を更新
+                </Button>
+              </div>
+            ) : null}
 
-        {listRefreshNotice ? <div className="mb-3">{listRefreshNotice}</div> : null}
+            <p className="m-0 shrink-0 text-sm whitespace-nowrap text-muted tabular-nums">
+              表示件数: {visibleRowsWithCurrentProgress.length}
+            </p>
+          </div>
+        </div>
 
         <InputProgressTable
           visibleRows={visibleRowsWithCurrentProgress}

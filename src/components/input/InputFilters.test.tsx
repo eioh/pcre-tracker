@@ -130,8 +130,11 @@ describe("InputFilters", () => {
     render(<InputFilters {...buildProps({ ue2Filters: [5], setUe2Filters })} />);
 
     openMultiSelect("専用2");
+    const clearAllButton = screen.getByRole("button", { name: "全て解除" });
+    // 全て選択と一目で区別できるよう、全て解除は危険操作系の赤色トークンを使う。
+    expect(clearAllButton).toHaveClass("border-danger/60", "bg-danger-bg/40", "text-danger");
     fireEvent.click(screen.getByRole("button", { name: "全て選択" }));
-    fireEvent.click(screen.getByRole("button", { name: "全て解除" }));
+    fireEvent.click(clearAllButton);
 
     expect(setUe2Filters).toHaveBeenNthCalledWith(1, null);
     expect(setUe2Filters).toHaveBeenNthCalledWith(2, []);
