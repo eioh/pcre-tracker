@@ -211,4 +211,13 @@ describe("SheetContent のスワイプで閉じる操作", () => {
     expect(dialog.querySelector("[data-sheet-grabber]")).toBeNull();
     expect(onOpenChange).not.toHaveBeenCalled();
   });
+
+  it("表示方向に応じた開閉アニメーションクラスを付与する", () => {
+    const { dialog } = renderSheet("right");
+
+    expect(dialog).toHaveClass(
+      "motion-safe:data-[state=open]:animate-sheet-in-right",
+      "motion-safe:data-[state=closed]:animate-sheet-out-right",
+    );
+  });
 });

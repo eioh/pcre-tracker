@@ -131,6 +131,95 @@
   --color-chip-side-border: #5bdba4a6;
   --color-chip-side-bg: #1c674957;
   --color-chip-side-text: #9df0cb;
+
+  /* シート（ドロワー・ボトムシート）開閉アニメーション。
+     開く側は fill-mode を none にして終了後に transform を残さず、ボトムシートのスワイプ操作と干渉させない。
+     閉じる側は from を省略し、スワイプ途中の現在位置からもそのまま滑らかに画面外へ送り出す。 */
+  --animate-sheet-overlay-in: sheet-overlay-in 260ms ease-out;
+  --animate-sheet-overlay-out: sheet-overlay-out 200ms ease-in forwards;
+  --animate-sheet-in-right: sheet-in-right 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-sheet-out-right: sheet-out-right 200ms ease-in forwards;
+  --animate-sheet-in-left: sheet-in-left 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-sheet-out-left: sheet-out-left 200ms ease-in forwards;
+  --animate-sheet-in-top: sheet-in-top 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-sheet-out-top: sheet-out-top 200ms ease-in forwards;
+  --animate-sheet-in-bottom: sheet-in-bottom 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-sheet-out-bottom: sheet-out-bottom 200ms ease-in forwards;
+
+  @keyframes sheet-overlay-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes sheet-overlay-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes sheet-in-right {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes sheet-out-right {
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes sheet-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes sheet-out-left {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+
+  @keyframes sheet-in-top {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes sheet-out-top {
+    to {
+      transform: translateY(-100%);
+    }
+  }
+
+  @keyframes sheet-in-bottom {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes sheet-out-bottom {
+    to {
+      transform: translateY(100%);
+    }
+  }
 }
 
 :root {

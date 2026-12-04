@@ -134,7 +134,10 @@ describe("InputTab", () => {
     const initialSettings = { ...props.initialSettings, ownedFilter: "owned" as const };
     render(<InputTab {...props} initialSettings={initialSettings} />);
 
-    expect(screen.getByText("フィルタ適用中")).toBeInTheDocument();
+    const badgeText = screen.getByText("フィルタ適用中");
+    expect(badgeText).toBeInTheDocument();
+    // 詳細設定ボタン（min-h-10 / size="sm"）と高さ・余白・文字サイズを揃える。
+    expect(badgeText.parentElement).toHaveClass("min-h-10", "px-3", "py-1.5", "text-xs");
   });
 
   it("詳細設定を開いている間はフィルタ適用中バッジを表示しない", () => {
@@ -237,7 +240,7 @@ describe("InputTab", () => {
       }
       expect(screen.getByText("表示件数: 5")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "一覧を更新" })).not.toBeInTheDocument();
-      expect(screen.queryByText("育成データが変更されています")).not.toBeInTheDocument();
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -255,11 +258,18 @@ describe("InputTab", () => {
       const editedState = buildStateWithOwnedFlags(props.state, { [name]: true });
       rerender(<InputTab {...props} state={editedState} initialSettings={initialSettings} />);
       expect(screen.getByText("表示件数: 5")).toBeInTheDocument();
-      expect(screen.getByRole("status")).toHaveTextContent("育成データが変更されています");
+      const status = screen.getByRole("status");
+      expect(status).toHaveTextContent(isMobile ? "育成データが変更されています" : "変更あり");
+      if (!isMobile) {
+        // PC ではテーブルを下にずらさないよう、検索欄と同じ1行ツールバー内に配置する。
+        const toolbar = screen.getByTestId("input-desktop-toolbar");
+        expect(toolbar).toContainElement(status);
+        expect(toolbar).toContainElement(screen.getByRole("button", { name: "一覧を更新" }));
+      }
       // フィルタ入力を開かず、一覧側のボタンで再評価できる。
       fireEvent.click(screen.getByRole("button", { name: "一覧を更新" }));
       expect(screen.getByText("表示件数: 4")).toBeInTheDocument();
-      expect(screen.queryByText("育成データが変更されています")).not.toBeInTheDocument();
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
 
       rerender(<InputTab {...props} state={{ ...editedState }} initialSettings={initialSettings} />);
       expect(screen.queryByRole("button", { name: "一覧を更新" })).not.toBeInTheDocument();
@@ -340,12 +350,12 @@ describe("InputTab", () => {
 
     expect(getFirstBodyRowName(characterNames)).toBe(firstName);
 
-    expect(screen.getByRole("status")).toHaveTextContent("育成データが変更されています");
+    expect(screen.getByRole("status")).toHaveTextContent("変更あり");
     fireEvent.click(screen.getByRole("button", { name: "一覧を更新" }));
 
     expect(getFirstBodyRowName(characterNames)).toBe(secondName);
     expect(screen.queryByRole("button", { name: "一覧を更新" })).not.toBeInTheDocument();
-    expect(screen.queryByText("育成データが変更されています")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("デスクトップ幅ではテーブルレイアウトを表示しモバイル一覧は出さない", () => {
