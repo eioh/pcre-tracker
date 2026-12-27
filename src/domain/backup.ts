@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import { CONNECT_RANK_CALC_STORAGE_KEY } from "./connectRankCalcStorage";
 import { isDeviceDataEpochCurrent, removeDeviceStorage, writeDeviceStorage } from "./deviceData";
 import { STORAGE_KEY } from "./storage";
@@ -21,9 +21,9 @@ const backupPayloadSchema = z.object({
   formatVersion: z.literal(BACKUP_FORMAT_VERSION),
   exportedAt: z.string().datetime({ offset: true }),
   storage: z.object({
-    [STORAGE_KEY]: z.union([z.record(z.unknown()), z.null()]),
-    [UI_STORAGE_KEY]: z.union([z.record(z.unknown()), z.null()]),
-    [CONNECT_RANK_CALC_STORAGE_KEY]: z.union([z.record(z.unknown()), z.null()]).optional(),
+    [STORAGE_KEY]: z.union([z.record(z.string(), z.unknown()), z.null()]),
+    [UI_STORAGE_KEY]: z.union([z.record(z.string(), z.unknown()), z.null()]),
+    [CONNECT_RANK_CALC_STORAGE_KEY]: z.union([z.record(z.string(), z.unknown()), z.null()]).optional(),
   }),
 });
 
