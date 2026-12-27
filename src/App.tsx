@@ -1,6 +1,5 @@
 import {
   lazy,
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -41,7 +40,8 @@ import {
   AlertDialogTitle,
 } from "./components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
-import { PenLine, LayoutDashboard, Coins, Calculator, Swords, Loader2 } from "lucide-react";
+import { PenLine, LayoutDashboard, Coins, Calculator, Swords } from "lucide-react";
+import { LazyTab } from "./components/LazyTab";
 import { HeaderDataMenu } from "./components/HeaderDataMenu";
 import { SyncHeader } from "./components/SyncHeader";
 import { MobileHeader } from "./components/MobileHeader";
@@ -81,18 +81,6 @@ type ProgressPatch = Partial<
     | "gachaPullCount"
   >
 >;
-
-// タブの遅延読み込み中に表示するフォールバックUI。
-function TabLoadingFallback() {
-  return (
-    <section className="flex min-h-[200px] items-center justify-center rounded-[8px] border border-panel-border bg-linear-to-br from-section-from to-section-to p-8">
-      <p className="inline-flex items-center gap-2 text-sm text-muted">
-        <Loader2 className="size-4 animate-spin text-accent" aria-hidden="true" />
-        読み込み中...
-      </p>
-    </section>
-  );
-}
 
 // 最終更新日時の文字列を表示用フォーマットへ変換する。
 function formatUpdatedAt(value: string): string {
@@ -522,7 +510,7 @@ export default function App() {
     sync.notifyLocalChange();
   }, [sync]);
 
-  // `/privacy` パスではプライバシーポリシーページを描画する（SPA フォールバックにより固定 URL になる。設計判断 1）。
+  // `/privacy` パスではプライバシーポリシーページを描画する（Worker が画面の URL にアプリ本体を返すため固定 URL になる。設計判断 1）。
   if (pathname === "/privacy") {
     return <PrivacyPolicyPage onBack={handleClosePrivacyPolicy} />;
   }
@@ -629,7 +617,7 @@ export default function App() {
         )}
 
         <TabsContent value="input" forceMount={hasOpenedInput ? true : undefined}>
-          <Suspense fallback={<TabLoadingFallback />}>
+          <LazyTab>
             <InputTab
               masterCharacters={masterCharacters}
               state={state}
@@ -640,15 +628,15 @@ export default function App() {
               settingsSyncToken={inputSettingsSyncToken}
               saveStatus={sheetSaveStatus}
             />
-          </Suspense>
+          </LazyTab>
         </TabsContent>
         <TabsContent value="dashboard">
-          <Suspense fallback={<TabLoadingFallback />}>
+          <LazyTab>
             <DashboardTab masterCharacters={masterCharacters} state={state} />
-          </Suspense>
+          </LazyTab>
         </TabsContent>
         <TabsContent value="clan_battle">
-          <Suspense fallback={<TabLoadingFallback />}>
+          <LazyTab>
             <ClanBattleTab
               masterCharacters={masterCharacters}
               state={state}
@@ -658,22 +646,22 @@ export default function App() {
               collapsedGroupIds={clanBattleCollapsedGroupIds}
               onCollapsedGroupIdsChange={setClanBattleCollapsedGroupIds}
             />
-          </Suspense>
+          </LazyTab>
         </TabsContent>
         <TabsContent value="coin_shop">
-          <Suspense fallback={<TabLoadingFallback />}>
+          <LazyTab>
             <CoinShopTab />
-          </Suspense>
+          </LazyTab>
         </TabsContent>
         <TabsContent value="connect_rank_calc">
-          <Suspense fallback={<TabLoadingFallback />}>
+          <LazyTab>
             <ConnectRankCalcTab
               masterCharacters={masterCharacters}
               state={state}
               resetToken={connectRankCalcResetToken}
               onStateSaved={handleConnectRankCalcSaved}
             />
-          </Suspense>
+          </LazyTab>
         </TabsContent>
       </Tabs>
 

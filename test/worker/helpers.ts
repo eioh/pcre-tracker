@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { betterAuth } from "better-auth";
 import { testUtils } from "better-auth/plugins";
 import type { AuthEnv } from "../../worker/auth";
+import type { AssetsEnv } from "../../worker/missingAssets";
 import { CONNECT_RANK_CALC_STORAGE_KEY, STORAGE_KEY } from "../../src/domain/storageKeys";
 import type { SyncPayloadV1 } from "../../src/domain/sync";
 
@@ -13,10 +14,11 @@ import type { SyncPayloadV1 } from "../../src/domain/sync";
 // testUtils プラグインは better-auth 自身の internalAdapter でセッション行を作成し、
 // 本体と同じ署名関数で Cookie を生成するため、バージョン間で最も安定する。
 
-// cloudflare:test の env を Worker が期待する AuthEnv として扱う。
+// cloudflare:test の env を Worker が期待する型として扱う。
+// ASSETS はビルド成果物がないテスト環境では使えないため、必要なテストが代役を渡す。
 // 認証系の変数は vitest.config.worker.ts の miniflare.bindings で固定値を注入している
 // （.dev.vars の有無に依存しないため、生成型 Cloudflare.Env には現れず、キャストで補う）。
-export const testEnv = env as unknown as AuthEnv;
+export const testEnv = env as unknown as AuthEnv & AssetsEnv;
 
 // テスト時に利用するオリジン（miniflare.bindings の ALLOWED_ORIGINS と一致させる）。
 export const TEST_ORIGIN = "http://localhost:5273";
