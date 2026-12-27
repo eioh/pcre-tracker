@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import worker from "../../worker/index";
 import { limitAuthRequestBody, MAX_AUTH_BODY_BYTES } from "../../worker/authBody";
-import { assertAuthSecret, createAuth, type AuthEnv } from "../../worker/auth";
+import { assertAuthSecret, createAuth } from "../../worker/auth";
 import { createUserWithSession, testEnv, TEST_ORIGIN } from "./helpers";
 
 // 認証まわりの設定（OAuth state の Cookie 保存・トークン暗号化・レート制限・クライアント IP の取得元）の統合テスト。
@@ -10,7 +10,7 @@ import { createUserWithSession, testEnv, TEST_ORIGIN } from "./helpers";
 // テストごとに別の cf-connecting-ip を使い、カウンタが互いに干渉しないようにする。
 
 // GitHub プロバイダを有効にしたテスト用 env（OAuth の実通信は行わないため値はダミーでよい）。
-const authTestEnv: AuthEnv = { ...testEnv, GITHUB_CLIENT_ID: "dummy", GITHUB_CLIENT_SECRET: "dummy" };
+const authTestEnv: typeof testEnv = { ...testEnv, GITHUB_CLIENT_ID: "dummy", GITHUB_CLIENT_SECRET: "dummy" };
 
 // 指定テーブルの全行数を数える（ログイン開始・失敗時に DB へ書き込まれていないことの確認用）。
 async function countAllRows(table: string): Promise<number> {

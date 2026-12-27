@@ -6,7 +6,6 @@ import {
   RATE_LIMIT_MAX_REQUESTS,
   RATE_LIMIT_WINDOW_MS,
 } from "../../worker/data";
-import type { AuthEnv } from "../../worker/auth";
 import {
   buildGetRequest,
   buildPutRequest,
@@ -245,7 +244,7 @@ describe("/api/data ボディの読み込み上限", () => {
 
 describe("/api/data 想定外のエラー", () => {
   // app_state へのクエリだけを失敗させる D1 を持つ env を作る（認証・レート制限は本物の D1 で動かす）。
-  function createFailingAppStateEnv(message: string): AuthEnv {
+  function createFailingAppStateEnv(message: string): typeof testEnv {
     const failingDb = new Proxy(testEnv.DB, {
       // prepare だけ差し替え、app_state を含む SQL では例外を投げる。
       get(target, property, receiver) {
