@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import { UE1_LEVEL_VALUES, UE2_LEVEL_VALUES } from "./levels";
 import { MEMORY_PIECE_SOURCES, type MemoryPieceSource } from "./types";
 import type { MultiSelection } from "./multiSelection";

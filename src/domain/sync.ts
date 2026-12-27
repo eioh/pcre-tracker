@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import { connectRankCalcStateSchema, type ConnectRankCalcStateV1 } from "./connectRankCalcSchema";
 import { storedStateV1Schema } from "./schemas";
 import { CONNECT_RANK_CALC_STORAGE_KEY, STORAGE_KEY } from "./storageKeys";
@@ -26,7 +26,7 @@ export type SyncPayloadV1 = {
 
 // SyncPayloadV1 の Zod スキーマ。
 //
-// 設計書「入力検証」節の通り、`z.record(z.unknown())` のような浅い検証ではなく、
+// 設計書「入力検証」節の通り、`z.record(z.string(), z.unknown())` のような浅い検証ではなく、
 // `StoredStateV1` / `ConnectRankCalcStateV1` の内側スキーマまで深く検証する。
 // 両キーとも object 必須（optional/null 不可）。キー欠落・null は検証エラー（サーバー側で 400）となる。
 // なお `storedStateV1Schema` は一部フィールドに `.default(...)` を持つため、object でありさえすれば

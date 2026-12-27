@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { failFastArray, z } from "./zod";
 
 // コネクトランク計算タブのデータ型と Zod スキーマを DOM 非依存モジュールとして切り出す。
 //
@@ -28,7 +28,7 @@ export const connectRankCalcEntrySchema = z.object({
 // 計算タブ状態全体を検証する Zod スキーマ。
 export const connectRankCalcStateSchema = z.object({
   schemaVersion: z.literal(1),
-  entries: z.array(connectRankCalcEntrySchema),
+  entries: failFastArray(connectRankCalcEntrySchema),
 });
 
 // 計算タブの初期状態（空のエントリ配列）を返す。

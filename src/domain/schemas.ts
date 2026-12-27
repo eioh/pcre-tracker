@@ -1,9 +1,13 @@
-import { z } from "zod";
+import { failFastArray, failFastRecord, z } from "./zod";
 import { UE1_LEVEL_VALUES, UE2_LEVEL_VALUES } from "./levels";
 import { ATTRIBUTE_VALUES, MEMORY_PIECE_SOURCES, ROLE_VALUES } from "./types";
 
 const ue1LevelValueSet = new Set<number>(UE1_LEVEL_VALUES);
 const ue2LevelValueSet = new Set<number>(UE2_LEVEL_VALUES);
+
+// 上限のない個数（0 以上の整数）。画面の入力にも上限がないため、int() は使わない。
+// zod 4 の int() は安全な整数（2^53 - 1）を超える値を拒否し、保存済みの進捗が読めなくなる。
+const unboundedCountSchema = z.number().min(0).refine(Number.isInteger, "整数ではありません");
 
 export const memoryPieceSourceSchema = z.enum(MEMORY_PIECE_SOURCES);
 export const attributeSchema = z.enum(ATTRIBUTE_VALUES);
@@ -47,7 +51,7 @@ export const characterProgressSchema = z.object({
   ue1SpEquipped: z.boolean(),
   ue2Level: z.union([z.null(), ue2LevelSchema]),
   adventureMemoryPieceTarget: z.boolean().default(false),
-  ownedMemoryPiece: z.number().int().min(0).default(0),
+  ownedMemoryPiece: unboundedCountSchema.default(0),
   obtainedDate: z.union([z.null(), z.string()]).default(null),
   gachaPullCount: z.number().finite().default(0),
 });
@@ -69,25 +73,26 @@ export const clanBattleFormationSchema = z.object({
   name: z.string().min(1).default("新しい編成"),
   damage: z.number().finite().default(0),
   timeline: z.string().default(""),
-  members: z.array(clanBattleMemberSchema).default([]),
+  members: failFastArray(clanBattleMemberSchema).default([]),
 });
 
 export const clanBattleMonthGroupSchema = z.object({
   id: z.string().min(1),
   year: z.number().int().min(2000).max(2100),
   month: z.number().int().min(1).max(12),
-  formations: z.array(clanBattleFormationSchema).default([]),
+  formations: failFastArray(clanBattleFormationSchema).default([]),
 });
 
 export const clanBattleStateSchema = z.object({
-  groups: z.array(clanBattleMonthGroupSchema).default([]),
+  groups: failFastArray(clanBattleMonthGroupSchema).default([]),
 });
 
 export const storedStateV1Schema = z.object({
   schemaVersion: z.literal(1),
   updatedAt: z.string().datetime({ offset: true }),
-  progressByName: z.record(characterProgressSchema),
-  purePieceByCharacterName: z.record(z.number().int().min(0)).default({}),
-  purePieceByBaseName: z.record(z.number().int().min(0)).default({}),
-  clanBattle: clanBattleStateSchema.default({ groups: [] }),
+  progressByName: failFastRecord(characterProgressSchema),
+  purePieceByCharacterName: failFastRecord(unboundedCountSchema).default({}),
+  purePieceByBaseName: failFastRecord(unboundedCountSchema).default({}),
+  // zod 4 は既定値を浅くしか複製しないため、内側の配列が共有されないよう毎回生成する。
+  clanBattle: clanBattleStateSchema.default(() => ({ groups: [] })),
 });
