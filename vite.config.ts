@@ -108,19 +108,16 @@ export default defineConfig({
     },
   },
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         // キャッシュ効率のため、大きなライブラリを別チャンクに分割する。
-        manualChunks: (id) => {
-          if (id.includes("node_modules/react-dom/") || id.includes("node_modules/react/")) {
-            return "react-vendor";
-          }
-          if (id.includes("node_modules/recharts/")) {
-            return "recharts";
-          }
-          if (id.includes("node_modules/@radix-ui/") || id.includes("node_modules/@tanstack/")) {
-            return "ui-vendor";
-          }
+        // 各グループは対象の依存先も取り込むため、共有される React を先頭に置いて先に確保する。
+        codeSplitting: {
+          groups: [
+            { name: "react-vendor", test: /[\\/]node_modules[\\/]react(-dom)?[\\/]/ },
+            { name: "ui-vendor", test: /[\\/]node_modules[\\/]@(radix-ui|tanstack)[\\/]/ },
+            { name: "recharts", test: /[\\/]node_modules[\\/]recharts[\\/]/ },
+          ],
         },
       },
     },
