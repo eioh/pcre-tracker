@@ -29,6 +29,10 @@ updates:
       default-days: 7
     commit-message:
       prefix: "chore"
+    ignore:
+      # 型定義は CI・開発で使う Node.js 22 に合わせる。Node.js 本体を上げるときに手動で更新する。
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       # minor・patch の更新は 1 つの PR にまとめる（major は個別の PR で確認する）。
       npm-minor-and-patch:
