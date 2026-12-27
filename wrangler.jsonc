@@ -5,7 +5,7 @@
   "name": "pcre-tracker",
   // Workers ランタイムの互換性基準日（実装日）。
   "compatibility_date": "2026-07-04",
-  // Worker のエントリポイント。/api/* のリクエストのみがここに到達する。
+  // Worker のエントリポイント。/api/* と、静的アセットに一致しなかったリクエストがここに到達する。
   "main": "./worker/index.ts",
   // better-auth（D1 ネイティブ対応）が Node 互換 API を必要とするため付与する（設計書・調査済み前提）。
   "compatibility_flags": ["nodejs_compat"],
@@ -32,8 +32,9 @@
     //   指すよう自動設定される（公式ドキュメント準拠）。
     // Worker コードから静的アセットへアクセスするためのバインディング名。
     "binding": "ASSETS",
-    // 存在しないパスへのリクエストで index.html を返し、SPA のクライアントルーティングに対応する（設計書指定）。
-    "not_found_handling": "single-page-application",
+    // 静的アセットに一致しないリクエストを Worker に渡し、存在しないファイルは 404、画面の URL は index.html を返す（worker/missingAssets.ts）。
+    // "single-page-application" にすると、デプロイ直後にまだない JS にも index.html が 200 で返り、画面が真っ白になる。
+    "not_found_handling": "none",
     // /api/* を静的アセットより優先して Worker に到達させる（設計書指定）。
     "run_worker_first": ["/api/*"]
   },

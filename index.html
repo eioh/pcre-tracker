@@ -19,7 +19,30 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!--
+        アプリの起動に必要な JS を読み込めないと画面が真っ白のままになるため、しばらく起動しないときだけ案内を出す。
+        起動すると React がこの中身を置き換える。JS に頼らないよう、表示の遅延は CSS で行う。
+      -->
+      <style>
+        #boot-hint {
+          visibility: hidden;
+          padding: 24px;
+          text-align: center;
+          animation: boot-hint 0s 8s forwards;
+        }
+        @keyframes boot-hint {
+          to {
+            visibility: visible;
+          }
+        }
+      </style>
+      <p id="boot-hint">
+        読み込みに時間がかかっています。少し待っても表示されないときは、<a href="" style="text-decoration: underline"
+          >再読み込み</a
+        >してください。
+      </p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

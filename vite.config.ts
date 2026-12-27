@@ -25,6 +25,10 @@ export default defineConfig({
       // アイコンは public/icons/ 配下のものだけを対象にする。
       // manifest.webmanifest はプラグインが precache へ自動追加するため glob には含めない（重複防止）。
       workbox: {
+        // precache の保存先の名前。以前はデプロイ直後に JS の代わりに HTML が保存されることがあり、
+        // 内容の変わらないファイルは更新時も取り直されないため、名前を変えて全員に 1 度だけ取り直させる。
+        // 切り替わるのは、更新を適用したときか、アプリをすべて閉じて開き直したとき（registerType: "prompt" のため）。
+        cacheId: "pcre-v2",
         globPatterns: ["**/*.{js,css,html}", "icons/*.png"],
         // SPA オフライン起動のためナビゲーションは index.html へフォールバックする。
         navigateFallback: "/index.html",

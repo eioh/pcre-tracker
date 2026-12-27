@@ -36,7 +36,7 @@
 - **Cloudflare Workers + Static Assets + D1** を採用する。Cloudflare Pages は使わない。Pages は Workers に機能吸収されつつあり、Cloudflare公式も新規プロジェクトには Workers を推奨しているため。
 - **単一 Worker 構成**とする。Vite のビルド成果物を Static Assets として配信し、`/api/*` 配下のリクエストのみ Worker コードで処理する。
 - `wrangler.jsonc` の設定方針:
-  - `assets.not_found_handling: "single-page-application"`（SPA のクライアントサイドルーティングに対応するため）
+  - `assets.not_found_handling: "none"`（静的アセットに一致しないリクエストを Worker に渡し、存在しないファイルは 404、画面の URL は `index.html` を返す。当初は `"single-page-application"` だったが、デプロイ直後にまだない JS にも `index.html` が 200 で返り、画面が真っ白になるため変更した）
   - `run_worker_first: ["/api/*"]`（`/api/*` を Static Assets より優先して Worker に到達させるため）
 
 ### 開発環境
