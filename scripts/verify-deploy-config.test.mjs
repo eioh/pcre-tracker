@@ -89,6 +89,15 @@ describe("verifyDeployConfig", () => {
     expect(verifyDeployConfig({ rootDirectory: root })).toEqual([]);
   });
 
+  it("wrangler 4.176 で増えたバインディングのキーは、空配列なら合格する", () => {
+    const root = createFixture((config) => {
+      config.realtimekit = [];
+      config.oidc_tokens = [];
+      config.federated_credentials = [];
+    });
+    expect(verifyDeployConfig({ rootDirectory: root })).toEqual([]);
+  });
+
   it.each([
     ["build キーの追加", (config) => (config.build = { command: "echo" }), "build キー"],
     ["database_id の変更", (config) => (config.d1_databases[0].database_id = "other"), "database_id"],
@@ -106,6 +115,9 @@ describe("verifyDeployConfig", () => {
     ["no_bundle の欠落", (config) => delete config.no_bundle, "no_bundle"],
     ["connect の追加", (config) => (config.connect = [{ protocol: "tcp", port: 8080 }]), "connect"],
     ["k2 の追加", (config) => (config.k2 = [{ binding: "X", stream: "y" }]), "k2"],
+    ["realtimekit の追加", (config) => (config.realtimekit = [{ binding: "X", app_id: "y" }]), "realtimekit は空"],
+    ["oidc_tokens の追加", (config) => (config.oidc_tokens = [{ binding: "X", audience: "y" }]), "oidc_tokens は空"],
+    ["federated_credentials の追加", (config) => (config.federated_credentials = [{ binding: "X" }]), "federated_credentials は空"],
     ["legacy_env が false", (config) => (config.legacy_env = false), "legacy_env"],
     ["legacy_env が文字列", (config) => (config.legacy_env = "true"), "legacy_env"],
     ["rules の追加", (config) => config.rules.push({ type: "Text", globs: ["**/*.txt"] }), "rules"],
