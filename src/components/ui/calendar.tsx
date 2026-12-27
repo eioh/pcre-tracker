@@ -21,8 +21,8 @@ export function Calendar({ className, classNames, showOutsideDays = true, style,
     <DayPicker
       locale={ja}
       captionLayout="dropdown"
-      fromYear={2018}
-      toYear={currentYear + 1}
+      startMonth={new Date(2018, 0)}
+      endMonth={new Date(currentYear + 1, 11)}
       showOutsideDays={showOutsideDays}
       style={calendarStyle}
       className={cn("p-2 text-main", className)}
