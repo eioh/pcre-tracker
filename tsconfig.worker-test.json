@@ -32,6 +32,7 @@
     "src/domain/connectRankCalcSchema.ts",
     "src/domain/schemas.ts",
     "src/domain/levels.ts",
-    "src/domain/types.ts"
+    "src/domain/types.ts",
+    "src/domain/zod.ts"
   ]
 }

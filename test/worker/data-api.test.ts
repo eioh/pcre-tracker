@@ -131,6 +131,15 @@ describe("/api/data 入力検証", () => {
     expect(response.status).toBe(400);
   });
 
+  // 不正な要素が多くても、想定外の例外（500）にせず検証エラーとして返すことを確認する。
+  it("上限サイズ内で不正な要素が大量にある PUT は 400", async () => {
+    const { cookie } = await createUserWithSession();
+    const payload = buildSyncPayload() as unknown as { storage: Record<string, unknown> };
+    payload.storage.pcr_growth_tracker_connect_rank_calc = { schemaVersion: 1, entries: Array.from({ length: 200_000 }, () => 0) };
+    const response = await worker.fetch(buildPutRequest(cookie, { baseRevision: null, payload }), testEnv);
+    expect(response.status).toBe(400);
+  });
+
   // JSON として解釈できないボディは 400。
   it("不正 JSON の PUT は 400", async () => {
     const { cookie } = await createUserWithSession();

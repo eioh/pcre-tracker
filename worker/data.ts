@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../src/domain/zod";
 import { syncPayloadV1Schema, SYNC_FORMAT_VERSION } from "../src/domain/sync";
 import { parseAllowedOrigins, type Auth, type AuthEnv } from "./auth";
 
