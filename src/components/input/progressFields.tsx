@@ -224,7 +224,12 @@ export function ObtainedDatePicker({ character, obtainedDate, onUpdateProgress, 
             align="center"
             className="z-50 rounded-[12px] border border-white/20 bg-popover-bg p-2 shadow-panel"
           >
-            <Calendar mode="single" selected={selectedObtainedDate} onSelect={handleObtainedDateSelect} />
+            <Calendar
+              mode="single"
+              defaultMonth={selectedObtainedDate}
+              selected={selectedObtainedDate}
+              onSelect={handleObtainedDateSelect}
+            />
             <div className="mt-1.5 flex justify-end">
               <Button variant="ghost" size="sm" aria-label={`${character.name}の入手日クリア`} onClick={handleObtainedDateClear}>
                 クリア
