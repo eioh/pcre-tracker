@@ -85,6 +85,12 @@ const KEYS_MUST_BE_EMPTY = [
   "connect",
   // K2 ストリームへの producer バインディング。
   "k2",
+  // RealtimeKit アプリへのバインディング。
+  "realtimekit",
+  // 外部サービスへの認証用 OIDC トークンを発行するバインディング。
+  "oidc_tokens",
+  // AWS・Google Cloud などへ短期の資格情報で接続するバインディング。
+  "federated_credentials",
 ];
 
 // 個別の処理で検証するキー。
