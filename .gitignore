@@ -2,6 +2,8 @@ node_modules/
 dist/
 .DS_Store
 coverage/
+# Vitest がレポートや添付ファイルを書き出す既定のディレクトリ。
+.vitest/
 *.tsbuildinfo
 vite.config.js
 vite.config.d.ts
