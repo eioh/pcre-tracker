@@ -470,6 +470,31 @@ describe("InputProgressTable", () => {
     expect(onUpdateProgress).toHaveBeenCalledWith("ヒヨリ", { obtainedDate: null });
   });
 
+  // 過去の入手日を直すときに、月を送り直さず選択中の日付を見られることを検証する。
+  it("入手日が設定済みのとき、カレンダーはその月を開く", () => {
+    const row: VisibleRow = {
+      character: buildCharacter(),
+      progress: buildProgress({ obtainedDate: "2024-02-19" }),
+    };
+    render(<InputProgressTable {...buildProps({ visibleRows: [row] })} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "ヒヨリの入手日セル" }));
+
+    const calendar = screen.getByRole("dialog");
+    expect(within(calendar).getByRole("grid", { name: "2月 2024" })).toBeInTheDocument();
+    expect(within(calendar).getByRole("gridcell", { selected: true })).toHaveTextContent("19");
+  });
+
+  it("入手日が未設定のとき、カレンダーは今月を開く", () => {
+    render(<InputProgressTable {...buildProps()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "ヒヨリの入手日セル" }));
+
+    const today = new Date();
+    const currentMonth = `${today.getMonth() + 1}月 ${today.getFullYear()}`;
+    expect(within(screen.getByRole("dialog")).getByRole("grid", { name: currentMonth })).toBeInTheDocument();
+  });
+
   it("ガチャ回数入力は確定時に 0〜300 の範囲へ補正して通知する", () => {
     const onUpdateProgress = vi.fn();
     const props = buildProps({ onUpdateProgress });
