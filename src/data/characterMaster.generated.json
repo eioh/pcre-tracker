@@ -43,7 +43,7 @@
       "ゆい",
       "yui"
     ],
-    "formationOrder": 343
+    "formationOrder": 344
   },
   {
     "name": "レイ",
@@ -181,7 +181,7 @@
       "ゆき",
       "yuki"
     ],
-    "formationOrder": 347
+    "formationOrder": 348
   },
   {
     "name": "アンナ",
@@ -755,7 +755,7 @@
       "きょうか",
       "kyouka"
     ],
-    "formationOrder": 350
+    "formationOrder": 351
   },
   {
     "name": "トモ",
@@ -1690,7 +1690,7 @@
       "みさき(はろうぃん)",
       "misaki(harouin)"
     ],
-    "formationOrder": 352
+    "formationOrder": 353
   },
   {
     "name": "チカ（クリスマス）",
@@ -2275,7 +2275,7 @@
       "ゆに",
       "yuni"
     ],
-    "formationOrder": 348
+    "formationOrder": 349
   },
   {
     "name": "キョウカ（ハロウィン）",
@@ -2297,7 +2297,7 @@
       "きょうか(はろうぃん)",
       "kyouka(harouin)"
     ],
-    "formationOrder": 354
+    "formationOrder": 355
   },
   {
     "name": "ミソギ（ハロウィン）",
@@ -3326,7 +3326,7 @@
       "ゆに(聖学祭)",
       "yuni(聖学祭)"
     ],
-    "formationOrder": 349
+    "formationOrder": 350
   },
   {
     "name": "イノリ（タイムトラベル）",
@@ -3773,7 +3773,7 @@
       "ねびあ",
       "nebia"
     ],
-    "formationOrder": 356
+    "formationOrder": 357
   },
   {
     "name": "イオ（ノワール）",
@@ -4340,7 +4340,7 @@
       "キョウカ(サマア)",
       "kyouka(samaa)"
     ],
-    "formationOrder": 351
+    "formationOrder": 352
   },
   {
     "name": "ミソギ（サマー）",
@@ -4813,7 +4813,7 @@
       "たまき(かふぇ)",
       "tamaki(kafye)"
     ],
-    "formationOrder": 355
+    "formationOrder": 356
   },
   {
     "name": "モニカ（カフェ）",
@@ -5266,7 +5266,7 @@
       "きゃる(編入生)",
       "kyaru(編入生)"
     ],
-    "formationOrder": 346
+    "formationOrder": 347
   },
   {
     "name": "スズナ（編入生）",
@@ -5481,7 +5481,7 @@
       "ハツネ(ニュウイヤア)",
       "hatsune(nyuuiyaa)"
     ],
-    "formationOrder": 345
+    "formationOrder": 346
   },
   {
     "name": "カスミ（ニューイヤー）",
@@ -5592,7 +5592,7 @@
       "えりす",
       "erisu"
     ],
-    "formationOrder": 344
+    "formationOrder": 345
   },
   {
     "name": "ユニ（ウィンター）",
@@ -6799,7 +6799,7 @@
       "ゆきの",
       "yukino"
     ],
-    "formationOrder": 357
+    "formationOrder": 358
   },
   {
     "name": "サツキ",
@@ -6898,7 +6898,9 @@
       "ue1Sp": false,
       "ue2": false
     },
-    "memoryPieceSources": [],
+    "memoryPieceSources": [
+      "master_coin"
+    ],
     "searchTokens": [
       "ミソラ(クリスマス)",
       "みそら(くりすます)",
@@ -6918,7 +6920,9 @@
       "ue1Sp": false,
       "ue2": false
     },
-    "memoryPieceSources": [],
+    "memoryPieceSources": [
+      "master_coin"
+    ],
     "searchTokens": [
       "ユイ(クリスマス)",
       "ゆい(くりすます)",
@@ -7463,7 +7467,7 @@
       "きょうか(ごしっく)",
       "kyouka(goshikku)"
     ],
-    "formationOrder": 353
+    "formationOrder": 354
   },
   {
     "name": "キャル（覇瞳天星）",
@@ -7962,5 +7966,25 @@
       "mimi(kurisumasu)"
     ],
     "formationOrder": 186
+  },
+  {
+    "name": "エウロス",
+    "baseName": "エウロス",
+    "limited": true,
+    "attribute": "風",
+    "role": "バッファー",
+    "implemented": {
+      "star6": false,
+      "ue1": false,
+      "ue1Sp": false,
+      "ue2": false
+    },
+    "memoryPieceSources": [],
+    "searchTokens": [
+      "エウロス",
+      "えうろす",
+      "eurosu"
+    ],
+    "formationOrder": 343
   }
 ]

@@ -4677,5 +4677,19 @@
       "ue2": false
     },
     "memoryPieceSources": []
+  },
+  {
+    "name": "エウロス",
+    "baseName": "エウロス",
+    "limited": true,
+    "attribute": "風",
+    "role": "バッファー",
+    "implemented": {
+      "star6": false,
+      "ue1": false,
+      "ue1Sp": false,
+      "ue2": false
+    },
+    "memoryPieceSources": []
   }
 ]
